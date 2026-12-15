@@ -1,0 +1,52 @@
+'use client';
+
+import * as React from 'react';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  useFieldContext,
+  useFieldId,
+  useFieldInvalid,
+  type BaseFieldProps
+} from '@/lib/form-context';
+
+export function TextareaField({
+  label,
+  description,
+  required,
+  showCount,
+  ...textareaProps
+}: BaseFieldProps & {
+  /** Show a character counter (uses `maxLength` as the denominator). */
+  showCount?: boolean;
+} & Omit<React.ComponentProps<typeof Textarea>, 'value' | 'onChange' | 'onBlur'>) {
+  const field = useFieldContext<string>();
+  const fieldId = useFieldId();
+  const isInvalid = useFieldInvalid();
+
+  return (
+    <Field data-invalid={isInvalid}>
+      <FieldLabel htmlFor={fieldId}>
+        {label}
+        {required && ' *'}
+      </FieldLabel>
+      <Textarea
+        id={fieldId}
+        name={field.name}
+        value={field.state.value}
+        onBlur={field.handleBlur}
+        onChange={(e) => field.handleChange(e.target.value)}
+        aria-invalid={isInvalid}
+        aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
+        {...textareaProps}
+      />
+      {showCount && textareaProps.maxLength && (
+        <div className='text-muted-foreground text-right text-sm'>
+          {field.state.value?.length || 0} / {textareaProps.maxLength}
+        </div>
+      )}
+      {description && <FieldDescription>{description}</FieldDescription>}
+      {isInvalid && <FieldError id={`${fieldId}-error`} errors={field.state.meta.errors} />}
+    </Field>
+  );
+}

@@ -1,0 +1,165 @@
+/*
+ * Mindora admin theme: the one place colours, type and radius are defined.
+ * `brand` marks where you are (current page, selection, focus). Buttons use `primary` (ink),
+ * because a red primary button would read as a delete button.
+ * Contrast is checked in src/styles/__tests__/theme.test.ts.
+ */
+:root {
+  --background: #ffffff;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #18181b;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f3;
+  --secondary-foreground: #18181b;
+  --muted: #f4f5f7;
+  --muted-foreground: #4b5563;
+  --accent: #eef0f3;
+  --accent-foreground: #18181b;
+  --brand: #b6250e;
+  --brand-foreground: #ffffff;
+  --destructive: #b0103a;
+  --destructive-foreground: #ffffff;
+  --success: #166534;
+  --warning: #854d0e;
+  --info: #1d4ed8;
+  --border: #e5e7eb;
+  --input: #8b93a1;
+  --ring: #18181b;
+  --chart-1: #1d4ed8;
+  --chart-2: #b6250e;
+  --chart-3: #0f766e;
+  --chart-4: #854d0e;
+  --chart-5: #6d28d9;
+  /* App canvas behind the navigation: the mobile app's background */
+  --sidebar: #f7f8fa;
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: #b6250e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6e8ed;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #e5e7eb;
+  --sidebar-ring: #18181b;
+  /* Typeset book covers, used when a book has no cover image */
+  --cover-1: #1e3a8a;
+  --cover-2: #7f1d1d;
+  --cover-3: #14532d;
+  --cover-4: #581c87;
+  --cover-5: #713f12;
+  --cover-6: #164e63;
+  --cover-foreground: #ffffff;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #17181c;
+  --foreground: #f4f4f5;
+  --card: #1c1e23;
+  --card-foreground: #f4f4f5;
+  --popover: #1f2127;
+  --popover-foreground: #f4f4f5;
+  --primary: #f4f4f5;
+  --primary-foreground: #18181b;
+  --secondary: #2a2d34;
+  --secondary-foreground: #f4f4f5;
+  --muted: #23252b;
+  --muted-foreground: #a8aeb9;
+  --accent: #2a2d34;
+  --accent-foreground: #f4f4f5;
+  --brand: #ff8466;
+  --brand-foreground: #18181b;
+  --destructive: #fb7185;
+  --destructive-foreground: #18181b;
+  --success: #6ee7a0;
+  --warning: #fbbf4d;
+  --info: #93b4ff;
+  --border: #30333b;
+  --input: #6f7683;
+  --ring: #fafafa;
+  --chart-1: #93b4ff;
+  --chart-2: #ff8466;
+  --chart-3: #5eead4;
+  --chart-4: #fbbf4d;
+  --chart-5: #c4b5fd;
+  --sidebar: #0f1013;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-primary: #ff8466;
+  --sidebar-primary-foreground: #18181b;
+  --sidebar-accent: #25272e;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: #30333b;
+  --sidebar-ring: #fafafa;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-cover-1: var(--cover-1);
+  --color-cover-2: var(--cover-2);
+  --color-cover-3: var(--cover-3);
+  --color-cover-4: var(--cover-4);
+  --color-cover-5: var(--cover-5);
+  --color-cover-6: var(--cover-6);
+  --color-cover-foreground: var(--cover-foreground);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+body {
+  @apply overscroll-none;
+}
+
+/* Motion only confirms an action, and never for people who asked for less of it */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

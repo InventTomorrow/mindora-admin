@@ -1,0 +1,238 @@
+{
+  "id": "exp_blue_ocean",
+  "releaseId": "rel_blue_ocean_3",
+  "version": 3,
+  "schemaVersion": "1.0",
+  "bookId": "book_blue_ocean",
+  "title": "Blue Ocean Strategy",
+  "locale": "en",
+  "estimatedSeconds": 420,
+  "theme": {
+    "id": "ocean_contrast",
+    "background": "#0B1F4B",
+    "foreground": "#F5F7FF",
+    "accent": "#C6F432",
+    "accentForeground": "#0B1F4B",
+    "radius": 16,
+    "typeScale": 1,
+    "spacing": 16
+  },
+  "cards": [
+    {
+      "id": "bos_01",
+      "type": "hook",
+      "templateId": "hero_v1",
+      "position": 1,
+      "content": {
+        "eyebrow": "The big idea",
+        "headline": "Stop fighting for the same customers",
+        "body": "The most profitable move may be to make the competition irrelevant."
+      },
+      "visual": {
+        "type": "image",
+        "url": "https://cdn.example.com/bos/hook.webp",
+        "altText": "A single sailboat on open water",
+        "placement": "top"
+      },
+      "animation": "rise",
+      "estimatedSeconds": 20
+    },
+    {
+      "id": "bos_02",
+      "type": "concept",
+      "templateId": "concept_v1",
+      "position": 2,
+      "content": {
+        "headline": "Value innovation",
+        "body": "Raise value for buyers and lower cost at the same time, instead of trading one for the other."
+      },
+      "visual": null,
+      "animation": "fade",
+      "estimatedSeconds": 30
+    },
+    {
+      "id": "bos_03",
+      "type": "comparison",
+      "templateId": "comparison_v1",
+      "position": 3,
+      "content": {
+        "headline": "Two oceans. Two games.",
+        "items": [
+          { "label": "Red ocean", "body": "Existing demand" },
+          { "label": "Blue ocean", "body": "New demand" }
+        ]
+      },
+      "visual": { "type": "native_diagram", "altText": "Market comparison" },
+      "animation": "fade",
+      "estimatedSeconds": 30
+    },
+    {
+      "id": "bos_04",
+      "type": "mindset_shift",
+      "templateId": "comparison_v1",
+      "position": 4,
+      "content": {
+        "headline": "Change the question",
+        "items": [
+          { "label": "From", "body": "How do we beat them?" },
+          { "label": "To", "body": "Who is not buying yet?" }
+        ]
+      },
+      "visual": null,
+      "animation": "fade",
+      "estimatedSeconds": 25
+    },
+    {
+      "id": "bos_05",
+      "type": "framework",
+      "templateId": "framework_v1",
+      "position": 5,
+      "content": {
+        "headline": "The four actions",
+        "items": [
+          { "label": "Eliminate", "body": "Drop what buyers no longer need." },
+          { "label": "Reduce", "body": "Cut back below the standard." },
+          { "label": "Raise", "body": "Go well above the standard." },
+          { "label": "Create", "body": "Offer what nobody offers." }
+        ]
+      },
+      "visual": null,
+      "animation": "rise",
+      "estimatedSeconds": 45
+    },
+    {
+      "id": "bos_06",
+      "type": "process",
+      "templateId": "process_v1",
+      "position": 6,
+      "content": {
+        "headline": "Draw your strategy canvas",
+        "items": [
+          { "label": "List the factors rivals compete on" },
+          { "label": "Score each rival", "body": "Use one scale for every factor." },
+          { "label": "Draw your own curve" }
+        ]
+      },
+      "visual": null,
+      "animation": "fade",
+      "estimatedSeconds": 40
+    },
+    {
+      "id": "bos_07",
+      "type": "case_study",
+      "templateId": "case_study_v1",
+      "position": 7,
+      "content": {
+        "headline": "A café without tables",
+        "body": "Imagine a café that drops seating and doubles its speed for commuters.",
+        "verified": false
+      },
+      "visual": null,
+      "animation": "fade",
+      "estimatedSeconds": 40
+    },
+    {
+      "id": "bos_08",
+      "type": "data_insight",
+      "templateId": "chart_v1",
+      "position": 8,
+      "content": {
+        "headline": "New markets earn more",
+        "unit": "%",
+        "points": [
+          { "label": "Share of launches", "value": 14 },
+          { "label": "Share of revenue", "value": 38 },
+          { "label": "Share of profit", "value": 61 }
+        ],
+        "source": "Kim & Mauborgne, 2005"
+      },
+      "visual": {
+        "type": "native_diagram",
+        "altText": "Blue ocean launches by share of launches, revenue and profit"
+      },
+      "animation": "rise",
+      "estimatedSeconds": 35
+    },
+    {
+      "id": "bos_09",
+      "type": "scenario",
+      "templateId": "quiz_v1",
+      "position": 9,
+      "content": {
+        "headline": "Rivals all added a loyalty app. What now?",
+        "body": "You run a small gym.",
+        "options": ["Build a better app", "Ask why non-members stay away"],
+        "correctIndex": 1,
+        "feedback": "New demand comes from people who are not buying yet."
+      },
+      "visual": null,
+      "animation": "fade",
+      "estimatedSeconds": 40
+    },
+    {
+      "id": "bos_10",
+      "type": "quiz",
+      "templateId": "quiz_v1",
+      "position": 10,
+      "content": {
+        "headline": "What does value innovation combine?",
+        "options": [
+          "Higher price and higher cost",
+          "Higher value and lower cost",
+          "Lower value and lower cost"
+        ],
+        "correctIndex": 1,
+        "feedback": "It breaks the trade-off between value and cost."
+      },
+      "visual": null,
+      "animation": "fade",
+      "estimatedSeconds": 30
+    },
+    {
+      "id": "bos_11",
+      "type": "reflection",
+      "templateId": "reflection_v1",
+      "position": 11,
+      "content": {
+        "headline": "Look at your own market",
+        "prompts": [
+          "What does everyone in your industry take for granted?",
+          "Who looks at your product and walks away?"
+        ]
+      },
+      "visual": null,
+      "animation": "fade",
+      "estimatedSeconds": 40
+    },
+    {
+      "id": "bos_12",
+      "type": "action_plan",
+      "templateId": "checklist_v1",
+      "position": 12,
+      "content": {
+        "headline": "This week",
+        "tasks": ["Interview three non-customers", "Remove one feature nobody uses"]
+      },
+      "visual": null,
+      "animation": "fade",
+      "estimatedSeconds": 30
+    },
+    {
+      "id": "bos_13",
+      "type": "recap",
+      "templateId": "recap_v1",
+      "position": 13,
+      "content": {
+        "headline": "Take this with you",
+        "takeaways": [
+          "Create demand instead of dividing it",
+          "Pursue value and low cost together",
+          "Start with non-customers"
+        ]
+      },
+      "visual": null,
+      "animation": "fade",
+      "estimatedSeconds": 15
+    }
+  ]
+}
