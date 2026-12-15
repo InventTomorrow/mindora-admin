@@ -1,0 +1,29 @@
+import { apiClient, toSearchParams } from '@/lib/api-client';
+import type { SuspensionInput, UserInput, UserUpdateInput } from '../schemas/user';
+import type { UserDetail, UserFilters, UsersResponse } from './types';
+
+export const getUsers = (filters: UserFilters) =>
+  apiClient<UsersResponse>(`/admin/users?${toSearchParams(filters)}`);
+export const getUser = (id: string) => apiClient<UserDetail>(`/admin/users/${id}`);
+
+export const createUser = (input: UserInput) =>
+  apiClient<UserDetail>('/admin/users', { method: 'POST', body: JSON.stringify(input) });
+export const updateUser = ({ id, ...input }: UserUpdateInput & { id: string }) =>
+  apiClient<UserDetail>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
+export const deleteUser = (id: string) =>
+  apiClient<void>(`/admin/users/${id}`, { method: 'DELETE' });
+
+export const verifyEmail = (id: string) =>
+  apiClient<UserDetail>(`/admin/users/${id}/verify-email`, { method: 'POST' });
+export const sendVerification = (id: string) =>
+  apiClient<void>(`/admin/users/${id}/send-verification`, { method: 'POST' });
+export const sendPasswordLink = (id: string) =>
+  apiClient<void>(`/admin/users/${id}/send-password-link`, { method: 'POST' });
+export const revokeUserSessions = (id: string) =>
+  apiClient<void>(`/admin/users/${id}/revoke-sessions`, { method: 'POST' });
+
+export const setSuspension = ({ id, ...input }: SuspensionInput & { id: string }) =>
+  apiClient<UserDetail>(`/admin/users/${id}/suspension`, {
+    method: 'PATCH',
+    body: JSON.stringify(input)
+  });
