@@ -2,7 +2,7 @@
 
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Slider } from '@/components/ui/slider';
-import { useFieldContext, type BaseFieldProps } from '@/lib/form-context';
+import { useFieldContext, useFieldId, type BaseFieldProps } from '@/lib/form-context';
 
 export function SliderField({
   label,
@@ -16,7 +16,8 @@ export function SliderField({
   step?: number;
 }) {
   const field = useFieldContext<number>();
-  const labelId = `${field.name}-label`;
+  const fieldId = useFieldId();
+  const labelId = `${fieldId}-label`;
 
   return (
     <Field>

@@ -1,54 +1,75 @@
 import type { NavGroup } from '@/types';
 
-/** Navigation shared by the sidebar and Cmd+K menu. */
+/** Where people land. Becomes the dashboard once that screen exists. */
+export const HOME_PATH = '/dashboard/books';
+
+/**
+ * Navigation for the sidebar and the Cmd+K menu, grouped as in the PRD. Add a screen here only
+ * when it works. `permission` hides an item from roles that can't open it.
+ */
 export const navGroups: NavGroup[] = [
   {
-    label: 'Overview',
+    label: 'Content management',
     items: [
+      { title: 'Books', url: '/dashboard/books', icon: 'book', shortcut: ['g', 'b'] },
+      { title: 'Authors', url: '/dashboard/authors', icon: 'user', shortcut: ['g', 'a'] },
       {
-        title: 'Dashboard',
-        url: '/dashboard/overview',
-        icon: 'dashboard',
-        isActive: false,
-        shortcut: ['d', 'd'],
-        items: []
-      },
-      {
-        title: 'Product',
-        url: '/dashboard/product',
-        icon: 'product',
-        shortcut: ['p', 'p'],
-        isActive: false,
-        items: []
-      },
-      {
-        title: 'Users',
-        url: '/dashboard/users',
-        icon: 'teams',
-        shortcut: ['u', 'u'],
-        isActive: false,
-        items: []
+        title: 'Categories and topics',
+        url: '/dashboard/categories',
+        icon: 'categories',
+        shortcut: ['g', 'c']
       }
     ]
   },
   {
-    label: 'Account',
+    label: 'Users and billing',
     items: [
       {
-        title: 'Notifications',
-        url: '/dashboard/notifications',
-        icon: 'notification',
-        shortcut: ['n', 'n'],
-        isActive: false,
-        items: []
+        title: 'Users',
+        url: '/dashboard/users',
+        icon: 'account',
+        shortcut: ['g', 'u'],
+        permission: 'users.manage'
+      },
+      {
+        title: 'Plans',
+        url: '/dashboard/plans',
+        icon: 'pro',
+        shortcut: ['g', 'p'],
+        permission: 'billing.manage'
+      },
+      {
+        title: 'Subscriptions',
+        url: '/dashboard/subscriptions',
+        icon: 'renew',
+        shortcut: ['g', 's'],
+        permission: 'billing.manage'
+      },
+      {
+        title: 'Invoices',
+        url: '/dashboard/invoices',
+        icon: 'invoice',
+        shortcut: ['g', 'i'],
+        permission: 'billing.manage'
+      }
+    ]
+  },
+  {
+    label: 'System management',
+    items: [
+      {
+        title: 'Team and roles',
+        url: '/dashboard/team',
+        icon: 'teams',
+        shortcut: ['g', 't'],
+        permission: 'team.manage'
       },
       {
         title: 'Settings',
         url: '/dashboard/settings',
         icon: 'settings',
-        shortcut: ['s', 's'],
-        isActive: false,
-        items: []
+        shortcut: ['g', 'e'],
+        permission: 'settings.manage'
       }
     ]
   }

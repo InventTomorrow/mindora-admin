@@ -36,7 +36,7 @@ export function StatusPage({
         {code ? (
           <p
             aria-hidden='true'
-            className='from-foreground/80 to-foreground/10 bg-gradient-to-b bg-clip-text font-mono text-7xl font-bold tracking-tighter text-transparent tabular-nums select-none sm:text-8xl'
+            className='text-muted-foreground text-5xl font-semibold tabular-nums select-none'
           >
             {code}
           </p>

@@ -6,7 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
-import { useFieldContext, useFieldInvalid, type BaseFieldProps } from '@/lib/form-context';
+import {
+  useFieldContext,
+  useFieldId,
+  useFieldInvalid,
+  type BaseFieldProps
+} from '@/lib/form-context';
 
 /**
  * Free-text tag list over a `string[]` value. Use with `mode='array'` on the
@@ -16,9 +21,10 @@ export function TagsField({
   label,
   description,
   required,
-  placeholder = 'Type and press Enter...'
+  placeholder = 'Type and press Enter'
 }: BaseFieldProps & { placeholder?: string }) {
   const field = useFieldContext<string[]>();
+  const fieldId = useFieldId();
   const isInvalid = useFieldInvalid();
   const [tagInput, setTagInput] = React.useState('');
   const values = field.state.value || [];
@@ -33,13 +39,15 @@ export function TagsField({
 
   return (
     <Field data-invalid={isInvalid}>
-      <FieldLabel>
+      <FieldLabel htmlFor={fieldId}>
         {label}
         {required && ' *'}
       </FieldLabel>
       <div className='flex gap-2'>
         <Input
+          id={fieldId}
           value={tagInput}
+          onBlur={field.handleBlur}
           onChange={(e) => setTagInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -48,9 +56,8 @@ export function TagsField({
             }
           }}
           placeholder={placeholder}
-          aria-label={`Add a ${label.toLowerCase().replace(/ \*$/, '')}`}
           aria-invalid={isInvalid}
-          aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+          aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
         />
         <Button type='button' variant='secondary' onClick={addTag}>
           Add
@@ -65,7 +72,7 @@ export function TagsField({
                 type='button'
                 onClick={() => field.removeValue(idx)}
                 aria-label={`Remove ${tag}`}
-                className='hover:text-destructive ml-0.5'
+                className='hover:text-destructive focus-visible:ring-ring -mr-1 rounded-full p-0.5 outline-none focus-visible:ring-2'
               >
                 <Icons.close className='h-3 w-3' />
               </button>
@@ -74,7 +81,7 @@ export function TagsField({
         </div>
       )}
       {description && <FieldDescription>{description}</FieldDescription>}
-      {isInvalid && <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />}
+      {isInvalid && <FieldError id={`${fieldId}-error`} errors={field.state.meta.errors} />}
     </Field>
   );
 }

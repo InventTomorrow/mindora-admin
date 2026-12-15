@@ -1,6 +1,7 @@
 'use client';
 
 import * as Sentry from '@sentry/nextjs';
+import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useTransition } from 'react';
 import PageContainer from '@/components/layout/page-container';
@@ -15,6 +16,7 @@ export default function DashboardError({
   reset: () => void;
 }) {
   const router = useRouter();
+  const { reset: resetQueries } = useQueryErrorResetBoundary();
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -24,6 +26,7 @@ export default function DashboardError({
   // Refetch server components, then re-render the segment
   const retry = () => {
     startTransition(() => {
+      resetQueries();
       router.refresh();
       reset();
     });

@@ -5,20 +5,21 @@ import { GoBackButton } from '@/components/go-back-button';
 import { Icons } from '@/components/icons';
 import { StatusPage } from '@/components/status-page';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { HOME_PATH } from '@/config/nav-config';
 import { cn } from '@/lib/utils';
 
 // The copy and actions for each full-page state, shared by the route files
 // (not-found.tsx, error.tsx, maintenance), access fallbacks and the Elements showcase.
 
 const dashboardLink = (
-  <Link href='/dashboard/overview' className={cn(buttonVariants())}>
-    Back to dashboard
+  <Link href={HOME_PATH} className={cn(buttonVariants())}>
+    Go to books
   </Link>
 );
 
 export function NotFoundState({
   title = 'Page not found',
-  description = 'The page you’re looking for doesn’t exist or has moved. Check the address, or head back to the dashboard.',
+  description = 'The page you’re looking for doesn’t exist or has moved. Check the address, or go to your books.',
   className
 }: {
   title?: string;
@@ -67,8 +68,8 @@ export function ErrorState({
               {retrying ? 'Retrying…' : 'Try again'}
             </Button>
           )}
-          <Link href='/dashboard/overview' className={cn(buttonVariants({ variant: 'outline' }))}>
-            Back to dashboard
+          <Link href={HOME_PATH} className={cn(buttonVariants({ variant: 'outline' }))}>
+            Go to books
           </Link>
         </>
       }
@@ -88,8 +89,8 @@ export function ForbiddenState({ className }: { className?: string }) {
     <StatusPage
       className={className}
       code='403'
-      title='Access restricted'
-      description='You don’t have permission to view this page. Ask a workspace admin to grant you access.'
+      title='You don’t have access to this page'
+      description='Your role doesn’t include this page. A Super Admin can change your role.'
       actions={
         <>
           <GoBackButton />

@@ -36,11 +36,17 @@ import {
 interface DataTableProps<TData extends RowData> extends React.ComponentProps<'div'> {
   table: ReactTable<DataTableFeatures, TData, unknown>;
   actionBar?: React.ReactNode;
+  /** Replaces the table when there are no rows. */
+  emptyState?: React.ReactNode;
+  /** Total for the whole list, such as "24 books". Shown while nothing is selected. */
+  summary?: string;
 }
 
 export function DataTable<TData extends RowData>({
   table,
   actionBar,
+  emptyState,
+  summary,
   children,
   className,
   'aria-label': ariaLabel,
@@ -58,20 +64,20 @@ export function DataTable<TData extends RowData>({
     >
       {children}
       {/* Local layout patch: table fills the remaining page height and scrolls on both axes */}
-      <div className='relative flex flex-1'>
+      <div className='relative flex min-h-96 flex-1'>
         <div className='absolute inset-0 isolate flex overflow-hidden rounded-lg border'>
           {/* ui/table's overflow-x wrapper would trap the sticky header; let ScrollArea own both axes */}
           <ScrollArea className='h-full w-full [&_[data-slot=table-container]]:overflow-visible'>
             <DataTableLayout table={table} aria-label={ariaLabel} aria-labelledby={ariaLabelledBy}>
               <DataTableHeader table={table} />
-              <DataTableBody table={table} />
+              <DataTableBody table={table} emptyState={emptyState} />
             </DataTableLayout>
             <ScrollBar orientation='horizontal' />
           </ScrollArea>
         </div>
       </div>
       <div className='flex flex-col gap-2.5'>
-        <DataTablePagination table={table} />
+        <DataTablePagination table={table} summary={summary} />
         {actionBar ? <DataTableActionBar table={table} actionBar={actionBar} /> : null}
       </div>
     </div>
@@ -101,7 +107,7 @@ function DataTableLayout<TData extends RowData>({
       })}
     >
       {() => (
-        <Table style={getColumnSizingStyle(table)} {...props}>
+        <Table className='table-fixed' style={getColumnSizingStyle(table)} {...props}>
           {children}
         </Table>
       )}
@@ -171,10 +177,11 @@ function DataTableHeadCell<TData extends RowData>({
 }
 
 interface DataTableBodyProps<TData extends RowData> {
+  emptyState?: React.ReactNode;
   table: ReactTable<DataTableFeatures, TData, unknown>;
 }
 
-function DataTableBody<TData extends RowData>({ table }: DataTableBodyProps<TData>) {
+function DataTableBody<TData extends RowData>({ table, emptyState }: DataTableBodyProps<TData>) {
   const rows = table.getRowModel().rows;
 
   if (!rows.length) {
@@ -182,12 +189,12 @@ function DataTableBody<TData extends RowData>({ table }: DataTableBodyProps<TDat
       <Subscribe source={table.atoms.columnVisibility}>
         {() => (
           <TableBody>
-            <TableRow>
+            <TableRow className='hover:bg-transparent'>
               <TableCell
                 colSpan={table.getVisibleLeafColumns().length || 1}
                 className='h-24 text-center'
               >
-                No results.
+                {emptyState ?? 'No results.'}
               </TableCell>
             </TableRow>
           </TableBody>

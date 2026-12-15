@@ -1,0 +1,53 @@
+/* Puck's own parts (selection frame, action bar, drop line) in the admin's colours, light and dark. */
+.card-studio {
+  --puck-color-surface: var(--background);
+  --puck-color-surface-muted: var(--muted);
+  --puck-color-surface-subtle: var(--muted);
+  --puck-color-surface-inverse: var(--foreground);
+  --puck-color-border: var(--border);
+  --puck-color-border-hover: var(--input);
+  --puck-color-border-muted: var(--border);
+  --puck-color-text: var(--foreground);
+  --puck-color-text-secondary: var(--muted-foreground);
+  --puck-color-text-muted: var(--muted-foreground);
+  --puck-color-text-subtle: var(--muted-foreground);
+  --puck-color-text-inverse: var(--background);
+  --puck-color-focus-ring: var(--ring);
+  --puck-color-selection-bg: transparent;
+  --puck-color-selection-border: var(--brand);
+  --puck-color-line-placeholder: var(--brand);
+  --puck-color-interactive: var(--brand);
+  --puck-color-interactive-hover: var(--brand);
+  --puck-font-family: var(--font-jakarta), ui-sans-serif, sans-serif;
+}
+
+/* Puck scrolls as one page. Here each panel scrolls by itself. */
+.card-studio > .Puck {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* One card under the other, with room for the selection frame and its buttons */
+.card-studio [data-puck-dropzone] {
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+}
+
+/* Says what belongs in text that is still empty */
+.card-studio [data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.7;
+}
+
+/* Puck spaces and rules its fields for its own inputs */
+.card-studio-fields :is(form, form > div) {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.card-studio-fields [class*='_PuckFields-field'] {
+  padding: 0;
+  border: 0;
+}

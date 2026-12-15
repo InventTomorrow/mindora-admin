@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { ToggleGroup } from '@/components/ui/toggle-group';
-import { useFieldContext, type BaseFieldProps } from '@/lib/form-context';
+import { useFieldContext, useFieldId, type BaseFieldProps } from '@/lib/form-context';
 
 /**
  * Multi-select toggle group over a `string[]` value. Pass `ToggleGroupItem`s
@@ -15,7 +15,8 @@ export function ToggleGroupField({
   children
 }: Omit<BaseFieldProps, 'required'> & { children: React.ReactNode }) {
   const field = useFieldContext<string[]>();
-  const labelId = `${field.name}-label`;
+  const fieldId = useFieldId();
+  const labelId = `${fieldId}-label`;
 
   return (
     <Field>

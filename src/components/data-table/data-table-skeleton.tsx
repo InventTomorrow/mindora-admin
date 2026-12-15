@@ -48,7 +48,7 @@ export function DataTableSkeleton({
       <span className='sr-only'>Loading table…</span>
       <div
         aria-hidden='true'
-        className='flex w-full items-center justify-between gap-2 overflow-auto p-1'
+        className='flex w-full items-center justify-between gap-2 overflow-hidden'
       >
         <div className='flex flex-1 items-center gap-2'>
           {filterCount > 0
@@ -102,7 +102,7 @@ export function DataTableSkeleton({
       {withPagination ? (
         <div
           aria-hidden='true'
-          className='flex w-full items-center justify-between gap-4 overflow-auto p-1 sm:gap-8'
+          className='flex w-full items-center justify-between gap-4 overflow-hidden sm:gap-8'
         >
           <Skeleton className='h-8 w-40 shrink-0 rounded-lg' />
           <div className='flex items-center gap-4 sm:gap-6 lg:gap-8'>

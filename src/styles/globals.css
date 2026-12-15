@@ -21,6 +21,8 @@
 }
 
 @import './theme.css';
+@import './page-loader.css';
+@import './splash.css';
 
 @layer base {
   * {

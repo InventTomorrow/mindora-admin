@@ -1,0 +1,279 @@
+import { randomUUID } from 'node:crypto';
+import type { BookDifficulty, BookIntake, BookStatus } from '@/features/books/api/types';
+import type { CategoryStatus } from '@/features/categories/api/types';
+import { toSlug } from '@/features/categories/schemas/category';
+import type { SectionName, SectionValues } from '@/features/book-content/schemas/content';
+import type { Preferences } from '@/features/account/schemas/account';
+import type { BookImport } from '@/features/imports/api/types';
+import type { Invoice, Plan, Subscription } from '@/features/billing/api/types';
+import type { StaffNotification } from '@/features/notifications/api/types';
+import type { ReviewStatus } from '@/features/reviews/api/types';
+import type { Settings } from '@/features/settings/schemas/settings';
+import type { MemberStatus } from '@/features/team/api/types';
+import type { Channel } from '@/lib/channels';
+import type { StaffRole } from '@/lib/permissions';
+import { createBilling } from './seed-billing';
+import { createContent, createReviews } from './seed-content';
+import {
+  SEED_AUTHOR_PROFILES,
+  SEED_NOTIFICATIONS,
+  SEED_BOOKS,
+  SEED_STAFF,
+  SEED_TAGS,
+  SEED_TAXONOMY
+} from './seed';
+
+export type StaffRecord = {
+  id: string;
+  name: string | null;
+  email: string;
+  role: StaffRole;
+  status: MemberStatus;
+  lastActiveAt: string | null;
+};
+
+export type CategoryRecord = {
+  id: string;
+  parentId: string | null;
+  name: string;
+  slug: string;
+  description: string | null;
+  icon: string | null;
+  sortOrder: number;
+  status: CategoryStatus;
+};
+
+export type AuthorRecord = {
+  id: string;
+  name: string;
+  bio: string | null;
+  websiteUrl: string | null;
+  updatedAt: string;
+};
+
+export type TagRecord = { id: string; name: string };
+
+export type BookRecord = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  authorIds: string[];
+  edition: string | null;
+  isbn: string | null;
+  language: string;
+  coverUrl: string | null;
+  description: string | null;
+  difficulty: BookDifficulty | null;
+  audience: string | null;
+  readingMinutes: number | null;
+  status: BookStatus;
+  intake: BookIntake;
+  primaryCategoryId: string | null;
+  secondaryCategoryIds: string[];
+  tagIds: string[];
+  assignedEditorId: string | null;
+  hasEvidence: boolean;
+  hasRights: boolean;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  updatedById: string | null;
+};
+
+export type SectionRecord<S extends SectionName = SectionName> = {
+  value: SectionValues[S];
+  revision: number;
+  updatedAt: string;
+  updatedById: string | null;
+  writtenBy: 'AI' | 'STAFF';
+  /** Written by the stand-in for the AI, so the words aren't about the book. */
+  isPlaceholder: boolean;
+  /** Gone as soon as someone changes the part. */
+  approval: { at: string; byId: string } | null;
+};
+
+/** A file someone uploaded. Times are in milliseconds, 0 until they happen. */
+export type ImportRecord = Pick<
+  BookImport,
+  'id' | 'fileName' | 'size' | 'status' | 'duplicateOf' | 'error' | 'createdAt'
+> & {
+  staffId: string;
+  received: { size: number; isGenuine: boolean } | null;
+  bookId: string | null;
+  queuedAt: number;
+  startedAt: number;
+  attempts: number;
+};
+
+/** Parts nobody has started are missing. */
+export type BookContentRecord = { [S in SectionName]?: SectionRecord<S> };
+
+export type ReviewRecord = {
+  id: string;
+  bookId: string;
+  userId: string;
+  rating: number;
+  text: string;
+  status: ReviewStatus;
+  hiddenReason: string | null;
+  createdAt: string;
+};
+
+export type UserRecord = {
+  id: string;
+  name: string;
+  email: string;
+  emailVerifiedAt: string | null;
+  joinedAt: string;
+  suspension: { reason: string | null; at: string } | null;
+  billingChannels: Channel[];
+};
+
+export type PlanRecord = Omit<Plan, 'subscriberCount'>;
+
+export type SubscriptionRecord = Omit<Subscription, 'user' | 'plan'> & {
+  userId: string;
+  planId: string;
+  /** Full periods already behind it, counted from `startedOn`. */
+  periodsBilled: number;
+};
+
+export type InvoiceRecord = Omit<Invoice, 'user' | 'isOverdue' | 'total'> & {
+  userId: string;
+  /** Who it was for, kept when their account is deleted. */
+  billedTo?: { name: string; email: string };
+  subscriptionId: string | null;
+  overdueReported: boolean;
+};
+
+export type NotificationRecord = StaffNotification & { staffId: string };
+
+export type MockDb = {
+  users: UserRecord[];
+  plans: PlanRecord[];
+  subscriptions: SubscriptionRecord[];
+  invoices: InvoiceRecord[];
+  settings: Settings;
+  notifications: NotificationRecord[];
+  preferences: Map<string, Preferences>;
+  staff: StaffRecord[];
+  sessions: Map<string, { staffId: string; expiresAt: string }>;
+  invites: Map<string, string>;
+  categories: CategoryRecord[];
+  tags: TagRecord[];
+  authors: AuthorRecord[];
+  books: BookRecord[];
+  content: Map<string, BookContentRecord>;
+  imports: ImportRecord[];
+  reviews: ReviewRecord[];
+};
+
+/** Raise it when records change shape, so a running dev server starts again from the seed. */
+const VERSION = 4;
+
+// Dev reloads modules on every edit; the store has to outlive them
+const globalStore = globalThis as typeof globalThis & {
+  mindoraMock?: { version: number; db: MockDb };
+};
+
+export function resetDb() {
+  globalStore.mindoraMock = { version: VERSION, db: createDb() };
+  return globalStore.mindoraMock.db;
+}
+
+export const getDb = (): MockDb =>
+  globalStore.mindoraMock?.version === VERSION ? globalStore.mindoraMock.db : resetDb();
+
+export const newId = (prefix: string) => `${prefix}_${randomUUID().slice(0, 8)}`;
+
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+const categoryId = (name: string) => `cat_${toSlug(name)}`;
+const authorId = (name: string) => `author_${toSlug(name)}`;
+const tagId = (name: string) => `tag_${toSlug(name)}`;
+
+const createNotifications = () =>
+  SEED_NOTIFICATIONS.map(({ hours, ...notification }, i) => ({
+    ...notification,
+    id: `note_${i + 1}`,
+    createdAt: hoursAgo(hours)
+  }));
+
+function createDb(): MockDb {
+  const categories = SEED_TAXONOMY.flatMap(({ name, icon, description, children }, i) => [
+    {
+      id: categoryId(name),
+      parentId: null,
+      name,
+      slug: toSlug(name),
+      description,
+      icon,
+      sortOrder: i,
+      status: 'ACTIVE' as CategoryStatus
+    },
+    ...children.map((child, j) => ({
+      id: categoryId(child),
+      parentId: categoryId(name),
+      name: child,
+      slug: toSlug(child),
+      description: null,
+      icon: null,
+      sortOrder: j,
+      status: (child === 'Digital business' ? 'INACTIVE' : 'ACTIVE') as CategoryStatus
+    }))
+  ]);
+
+  const books = SEED_BOOKS.map(
+    ({ main, authors, also = [], tags = [], editor = 'staff_editor', ...book }, i): BookRecord => ({
+      subtitle: null,
+      edition: null,
+      isbn: null,
+      language: 'en',
+      coverUrl: null,
+      description: null,
+      difficulty: null,
+      audience: null,
+      readingMinutes: null,
+      status: 'DRAFT',
+      intake: 'FILE',
+      hasEvidence: false,
+      hasRights: false,
+      ...book,
+      id: `book_${i + 1}`,
+      authorIds: authors.map(authorId),
+      primaryCategoryId: main && categoryId(main),
+      secondaryCategoryIds: also.map(categoryId),
+      tagIds: tags.map(tagId),
+      assignedEditorId: editor,
+      revision: 1 + (i % 4),
+      createdAt: hoursAgo(900 - i * 20),
+      updatedAt: hoursAgo(1 + i * 9),
+      updatedById: i % 3 ? 'staff_editor' : 'staff_admin'
+    })
+  );
+
+  return {
+    ...createBilling(),
+    notifications: createNotifications(),
+    preferences: new Map(),
+    staff: SEED_STAFF.map((person, i) => ({
+      ...person,
+      lastActiveAt: person.status === 'INVITED' ? null : hoursAgo(i * 26 + 1)
+    })),
+    sessions: new Map(),
+    invites: new Map([[randomUUID(), 'staff_invited']]),
+    categories,
+    authors: [...new Set(SEED_BOOKS.flatMap((book) => book.authors))].map((name, i) => ({
+      id: authorId(name),
+      name,
+      bio: null,
+      websiteUrl: null,
+      ...SEED_AUTHOR_PROFILES[name],
+      updatedAt: hoursAgo(5 + i * 13)
+    })),
+    tags: SEED_TAGS.map((name) => ({ id: tagId(name), name })),
+    books,
+    content: createContent(hoursAgo(30)),
+    imports: [],
+    reviews: createReviews(hoursAgo)
+  };
+}

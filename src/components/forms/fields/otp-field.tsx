@@ -7,11 +7,17 @@ import {
   InputOTPSlot,
   InputOTPSeparator
 } from '@/components/ui/input-otp';
-import { useFieldContext, useFieldInvalid, type BaseFieldProps } from '@/lib/form-context';
+import {
+  useFieldContext,
+  useFieldId,
+  useFieldInvalid,
+  type BaseFieldProps
+} from '@/lib/form-context';
 
 /** 6-digit one-time-code input (3 + 3 with a separator). */
 export function OtpField({ label, description, required }: BaseFieldProps) {
   const field = useFieldContext<string>();
+  const fieldId = useFieldId();
   const isInvalid = useFieldInvalid();
 
   return (
@@ -39,7 +45,7 @@ export function OtpField({ label, description, required }: BaseFieldProps) {
         </InputOTPGroup>
       </InputOTP>
       {description && <FieldDescription>{description}</FieldDescription>}
-      {isInvalid && <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />}
+      {isInvalid && <FieldError id={`${fieldId}-error`} errors={field.state.meta.errors} />}
     </Field>
   );
 }

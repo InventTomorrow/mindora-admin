@@ -1,46 +1,58 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { create } from 'zustand';
+import { navGroups } from '@/config/nav-config';
 
-type BreadcrumbItem = {
-  title: string;
-  link: string;
+type Crumb = { title: string; link: string };
+
+const TITLES: Record<string, string> = {
+  ...Object.fromEntries(navGroups.flatMap((g) => g.items.map((item) => [item.url, item.title]))),
+  '/dashboard/authors/new': 'Add an author',
+  '/dashboard/books/new': 'Add by hand',
+  '/dashboard/invoices/new': 'Create an invoice',
+  '/dashboard/notifications': 'Notifications',
+  '/dashboard/preferences': 'Your preferences',
+  '/dashboard/profile': 'Your profile'
 };
 
-// This allows to add custom title as well
-const routeMapping: Record<string, BreadcrumbItem[]> = {
-  '/dashboard': [{ title: 'Dashboard', link: '/dashboard' }],
-  '/dashboard/employee': [
-    { title: 'Dashboard', link: '/dashboard' },
-    { title: 'Employee', link: '/dashboard/employee' }
-  ],
-  '/dashboard/product': [
-    { title: 'Dashboard', link: '/dashboard' },
-    { title: 'Product', link: '/dashboard/product' }
-  ]
-  // Add more custom mappings as needed
+/** Pages inside a record, named by the last part of their address. */
+const SEGMENTS: Record<string, string> = {
+  edit: 'Edit',
+  'visual-summary': 'Visual summary',
+  studio: 'Card studio',
+  summary: 'Summary',
+  flashcards: 'Flashcards',
+  quiz: 'Quiz',
+  about: 'About',
+  reviews: 'Reviews'
 };
 
-export function useBreadcrumbs() {
+const useCrumbTitle = create<{ title: string | null }>(() => ({ title: null }));
+
+/** Names the record in the trail, where the address has only its ID. */
+export function useBreadcrumbTitle(title: string) {
+  useEffect(() => {
+    useCrumbTitle.setState({ title });
+    return () => useCrumbTitle.setState({ title: null });
+  }, [title]);
+}
+
+export function useBreadcrumbs(): Crumb[] {
   const pathname = usePathname();
+  const pageTitle = useCrumbTitle((state) => state.title);
 
-  const breadcrumbs = useMemo(() => {
-    // Check if we have a custom mapping for this exact path
-    if (routeMapping[pathname]) {
-      return routeMapping[pathname];
-    }
-
-    // If no exact match, fall back to generating breadcrumbs from the path
-    const segments = pathname.split('/').filter(Boolean);
-    return segments.map((segment, index) => {
-      const path = `/${segments.slice(0, index + 1).join('/')}`;
+  return useMemo(() => {
+    // /dashboard itself is not a page people visit, so the trail starts at the section
+    const segments = pathname.split('/').filter(Boolean).slice(1);
+    return segments.map((segment, i) => {
+      const link = `/dashboard/${segments.slice(0, i + 1).join('/')}`;
       return {
-        title: segment.charAt(0).toUpperCase() + segment.slice(1),
-        link: path
+        link,
+        // The first two parts are the section and its record
+        title: TITLES[link] ?? (i > 1 ? SEGMENTS[segment] : undefined) ?? pageTitle ?? 'Details'
       };
     });
-  }, [pathname]);
-
-  return breadcrumbs;
+  }, [pathname, pageTitle]);
 }

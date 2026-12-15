@@ -1,18 +1,22 @@
 'use client';
-import React from 'react';
-import { ActiveThemeProvider } from '../themes/active-theme';
+
+import type { ReactNode } from 'react';
+import ThemeProvider from '@/components/themes/theme-provider';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import QueryProvider from './query-provider';
 
-export default function Providers({
-  activeThemeValue,
-  children
-}: {
-  activeThemeValue: string;
-  children: React.ReactNode;
-}) {
+export default function Providers({ children }: { children: ReactNode }) {
   return (
-    <ActiveThemeProvider initialTheme={activeThemeValue}>
-      <QueryProvider>{children}</QueryProvider>
-    </ActiveThemeProvider>
+    <ThemeProvider
+      attribute='class'
+      defaultTheme='system'
+      enableSystem
+      disableTransitionOnChange
+      enableColorScheme
+    >
+      <TooltipProvider>
+        <QueryProvider>{children}</QueryProvider>
+      </TooltipProvider>
+    </ThemeProvider>
   );
 }

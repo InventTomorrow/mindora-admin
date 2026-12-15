@@ -1,28 +1,29 @@
-// ============================================================
-// User Service: browser-side API calls
-// ============================================================
-// Calls this app's route handlers (src/app/api/users/), the same way
-// TanStack's Next.js example calls /api/todos (services/todos/api.ts).
-// The requests are same-origin, so the auth cookie goes along and no token
-// code is needed here. You don't change this file to connect a backend:
-// edit data.ts instead.
-// ============================================================
-
 import { apiClient, toSearchParams } from '@/lib/api-client';
-import type { UserFilters, UsersResponse, UserMutationPayload } from './types';
+import type { SuspensionInput, UserInput, UserUpdateInput } from '../schemas/user';
+import type { UserDetail, UserFilters, UsersResponse } from './types';
 
-export async function getUsers(filters: UserFilters): Promise<UsersResponse> {
-  return apiClient<UsersResponse>(`/users?${toSearchParams(filters)}`);
-}
+export const getUsers = (filters: UserFilters) =>
+  apiClient<UsersResponse>(`/admin/users?${toSearchParams(filters)}`);
+export const getUser = (id: string) => apiClient<UserDetail>(`/admin/users/${id}`);
 
-export async function createUser(data: UserMutationPayload) {
-  return apiClient('/users', { method: 'POST', body: JSON.stringify(data) });
-}
+export const createUser = (input: UserInput) =>
+  apiClient<UserDetail>('/admin/users', { method: 'POST', body: JSON.stringify(input) });
+export const updateUser = ({ id, ...input }: UserUpdateInput & { id: string }) =>
+  apiClient<UserDetail>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
+export const deleteUser = (id: string) =>
+  apiClient<void>(`/admin/users/${id}`, { method: 'DELETE' });
 
-export async function updateUser(id: number, data: UserMutationPayload) {
-  return apiClient(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) });
-}
+export const verifyEmail = (id: string) =>
+  apiClient<UserDetail>(`/admin/users/${id}/verify-email`, { method: 'POST' });
+export const sendVerification = (id: string) =>
+  apiClient<void>(`/admin/users/${id}/send-verification`, { method: 'POST' });
+export const sendPasswordLink = (id: string) =>
+  apiClient<void>(`/admin/users/${id}/send-password-link`, { method: 'POST' });
+export const revokeUserSessions = (id: string) =>
+  apiClient<void>(`/admin/users/${id}/revoke-sessions`, { method: 'POST' });
 
-export async function deleteUser(id: number) {
-  return apiClient(`/users/${id}`, { method: 'DELETE' });
-}
+export const setSuspension = ({ id, ...input }: SuspensionInput & { id: string }) =>
+  apiClient<UserDetail>(`/admin/users/${id}/suspension`, {
+    method: 'PATCH',
+    body: JSON.stringify(input)
+  });

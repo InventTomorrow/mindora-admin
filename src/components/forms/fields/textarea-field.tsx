@@ -3,7 +3,12 @@
 import * as React from 'react';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
-import { useFieldContext, useFieldInvalid, type BaseFieldProps } from '@/lib/form-context';
+import {
+  useFieldContext,
+  useFieldId,
+  useFieldInvalid,
+  type BaseFieldProps
+} from '@/lib/form-context';
 
 export function TextareaField({
   label,
@@ -16,22 +21,23 @@ export function TextareaField({
   showCount?: boolean;
 } & Omit<React.ComponentProps<typeof Textarea>, 'value' | 'onChange' | 'onBlur'>) {
   const field = useFieldContext<string>();
+  const fieldId = useFieldId();
   const isInvalid = useFieldInvalid();
 
   return (
     <Field data-invalid={isInvalid}>
-      <FieldLabel htmlFor={field.name}>
+      <FieldLabel htmlFor={fieldId}>
         {label}
         {required && ' *'}
       </FieldLabel>
       <Textarea
-        id={field.name}
+        id={fieldId}
         name={field.name}
         value={field.state.value}
         onBlur={field.handleBlur}
         onChange={(e) => field.handleChange(e.target.value)}
         aria-invalid={isInvalid}
-        aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+        aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
         {...textareaProps}
       />
       {showCount && textareaProps.maxLength && (
@@ -40,7 +46,7 @@ export function TextareaField({
         </div>
       )}
       {description && <FieldDescription>{description}</FieldDescription>}
-      {isInvalid && <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />}
+      {isInvalid && <FieldError id={`${fieldId}-error`} errors={field.state.meta.errors} />}
     </Field>
   );
 }

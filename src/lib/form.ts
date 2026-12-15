@@ -17,6 +17,10 @@ import { FileUploadField } from '@/components/forms/fields/file-upload-field';
 import { CheckboxGroupField } from '@/components/forms/fields/checkbox-group-field';
 import { TagsField } from '@/components/forms/fields/tags-field';
 import { ToggleGroupField } from '@/components/forms/fields/toggle-group-field';
+import { ChoiceCardsField } from '@/components/forms/fields/choice-cards-field';
+import { MultiComboboxField } from '@/components/forms/fields/multi-combobox-field';
+import { TextListField } from '@/components/forms/fields/text-list-field';
+import { AnswersField } from '@/components/forms/fields/answers-field';
 import { SubmitButton } from '@/components/forms/submit-button';
 
 /**
@@ -34,7 +38,7 @@ import { SubmitButton } from '@/components/forms/submit-button';
  * one-off custom fields, drop down to the raw `form.Field` render prop and
  * compose the `Field` primitives directly (see docs/forms.md).
  */
-export const { useAppForm, withForm } = createFormHook({
+export const { useAppForm, withForm, withFieldGroup } = createFormHook({
   fieldContext,
   formContext,
   fieldComponents: {
@@ -53,7 +57,11 @@ export const { useAppForm, withForm } = createFormHook({
     FileUploadField,
     CheckboxGroupField,
     TagsField,
-    ToggleGroupField
+    ToggleGroupField,
+    ChoiceCardsField,
+    MultiComboboxField,
+    TextListField,
+    AnswersField
   },
   formComponents: {
     SubmitButton

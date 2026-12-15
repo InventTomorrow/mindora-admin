@@ -111,10 +111,15 @@ function DataTableFacetedFilterContent<TData extends RowData, TValue>({
               {(selected) => (
                 <FacetedBadgeList>
                   {selected.length > 2 ? (
-                    <FacetedBadge>{selected.length} selected</FacetedBadge>
+                    <FacetedBadge className='bg-secondary text-secondary-foreground'>
+                      {selected.length} selected
+                    </FacetedBadge>
                   ) : (
                     selected.map((item) => (
-                      <FacetedBadge key={item.value}>
+                      <FacetedBadge
+                        key={item.value}
+                        className='bg-secondary text-secondary-foreground'
+                      >
                         <span className='truncate'>{item.label}</span>
                       </FacetedBadge>
                     ))

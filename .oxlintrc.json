@@ -44,6 +44,9 @@
     "jsx-a11y/role-has-required-aria-props": "warn",
     "jsx-a11y/role-supports-aria-props": "warn",
     "jsx-a11y/prefer-tag-over-role": "off",
+    // Base UI's `render={<Link />}` keeps the label outside the element, so this rule misreads it.
+    // The axe scan in e2e/ checks real labels instead.
+    "jsx-a11y/control-has-associated-label": "off",
     "jsx-a11y/no-autofocus": ["error", { "ignoreNonDOM": true }],
 
     "shadcn/no-raw-colors": "error",

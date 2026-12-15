@@ -8,7 +8,12 @@ import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
-import { useFieldContext, useFieldInvalid, type BaseFieldProps } from '@/lib/form-context';
+import {
+  useFieldContext,
+  useFieldId,
+  useFieldInvalid,
+  type BaseFieldProps
+} from '@/lib/form-context';
 
 /** Single date — Popover + Calendar per the shadcn date-picker pattern. */
 export function DatePickerField({
@@ -22,11 +27,12 @@ export function DatePickerField({
   disabledDates?: (date: Date) => boolean;
 }) {
   const field = useFieldContext<Date | undefined>();
+  const fieldId = useFieldId();
   const isInvalid = useFieldInvalid();
 
   return (
     <Field data-invalid={isInvalid}>
-      <FieldLabel htmlFor={field.name}>
+      <FieldLabel htmlFor={fieldId}>
         {label}
         {required && ' *'}
       </FieldLabel>
@@ -34,10 +40,10 @@ export function DatePickerField({
         <PopoverTrigger
           render={
             <Button
-              id={field.name}
+              id={fieldId}
               variant='outline'
               aria-invalid={isInvalid}
-              aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+              aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
               className={cn(
                 // Look like Input/SelectTrigger, not a filled outline button, on themes where the card colour differs from the page
                 'border-input bg-transparent hover:bg-transparent aria-expanded:bg-transparent dark:border-input dark:bg-input/30 dark:hover:bg-input/50 dark:aria-expanded:bg-input/30',
@@ -61,7 +67,7 @@ export function DatePickerField({
         </PopoverContent>
       </Popover>
       {description && <FieldDescription>{description}</FieldDescription>}
-      {isInvalid && <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />}
+      {isInvalid && <FieldError id={`${fieldId}-error`} errors={field.state.meta.errors} />}
     </Field>
   );
 }
@@ -74,12 +80,13 @@ export function DateRangeField({
   placeholder = 'Pick a date range'
 }: BaseFieldProps & { placeholder?: string }) {
   const field = useFieldContext<DateRange | undefined>();
+  const fieldId = useFieldId();
   const isInvalid = useFieldInvalid();
   const range = field.state.value;
 
   return (
     <Field data-invalid={isInvalid}>
-      <FieldLabel htmlFor={field.name}>
+      <FieldLabel htmlFor={fieldId}>
         {label}
         {required && ' *'}
       </FieldLabel>
@@ -87,10 +94,10 @@ export function DateRangeField({
         <PopoverTrigger
           render={
             <Button
-              id={field.name}
+              id={fieldId}
               variant='outline'
               aria-invalid={isInvalid}
-              aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+              aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
               className={cn(
                 'border-input bg-transparent hover:bg-transparent aria-expanded:bg-transparent dark:border-input dark:bg-input/30 dark:hover:bg-input/50 dark:aria-expanded:bg-input/30',
                 'w-full justify-start text-left font-normal',
@@ -123,7 +130,7 @@ export function DateRangeField({
         </PopoverContent>
       </Popover>
       {description && <FieldDescription>{description}</FieldDescription>}
-      {isInvalid && <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />}
+      {isInvalid && <FieldError id={`${fieldId}-error`} errors={field.state.meta.errors} />}
     </Field>
   );
 }

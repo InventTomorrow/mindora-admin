@@ -6,7 +6,6 @@ import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Kbd } from '@/components/ui/kbd';
 import { startThemeTransition } from '@/lib/theme-transition';
 
 export function ThemeModeToggle() {
@@ -22,7 +21,7 @@ export function ThemeModeToggle() {
     [resolvedTheme, setTheme]
   );
 
-  // Cmd/Ctrl+Shift+D toggles the theme; kbar separately handles the 'D D' sequence
+  // Cmd/Ctrl+Shift+D switches the theme
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'd' || !e.shiftKey || !(e.metaKey || e.ctrlKey)) return;
@@ -55,11 +54,9 @@ export function ThemeModeToggle() {
         }
       >
         <Icons.brightness />
-        <span className='sr-only'>Toggle dark mode</span>
+        <span className='sr-only'>Switch theme</span>
       </TooltipTrigger>
-      <TooltipContent>
-        Toggle theme <Kbd>⌘⇧D</Kbd> <Kbd>D D</Kbd>
-      </TooltipContent>
+      <TooltipContent>Switch theme</TooltipContent>
     </Tooltip>
   );
 }

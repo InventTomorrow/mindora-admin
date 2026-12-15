@@ -10,7 +10,8 @@ export function startThemeTransition(
 ) {
   const root = document.documentElement;
 
-  if (!document.startViewTransition) {
+  const prefersLessMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || prefersLessMotion) {
     apply();
     return;
   }

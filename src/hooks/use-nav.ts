@@ -1,11 +1,21 @@
-import type { NavGroup, NavItem } from '@/types';
+'use client';
 
-// These helpers remain as stable call sites for the sidebar and Cmd+K menu.
-// The admin demo has no authentication or role-based navigation filtering.
-export function useFilteredNavItems(items: NavItem[]) {
-  return items;
-}
+import { useMemo } from 'react';
+import { navGroups } from '@/config/nav-config';
+import { useStaff } from '@/features/auth/components/staff-provider';
+import { can } from '@/lib/permissions';
 
-export function useFilteredNavGroups(groups: NavGroup[]) {
-  return groups;
+/** The navigation this person's role can open. */
+export function useNavGroups() {
+  const { role } = useStaff();
+  return useMemo(
+    () =>
+      navGroups
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((item) => !item.permission || can(role, item.permission))
+        }))
+        .filter((group) => group.items.length > 0),
+    [role]
+  );
 }

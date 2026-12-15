@@ -9,7 +9,12 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { useFieldContext, useFieldInvalid, type BaseFieldProps } from '@/lib/form-context';
+import {
+  useFieldContext,
+  useFieldId,
+  useFieldInvalid,
+  type BaseFieldProps
+} from '@/lib/form-context';
 
 export function SelectField({
   label,
@@ -22,11 +27,12 @@ export function SelectField({
   options: { value: string; label: string; disabled?: boolean }[];
 }) {
   const field = useFieldContext<string>();
+  const fieldId = useFieldId();
   const isInvalid = useFieldInvalid();
 
   return (
     <Field data-invalid={isInvalid}>
-      <FieldLabel htmlFor={field.name}>
+      <FieldLabel htmlFor={fieldId}>
         {label}
         {required && ' *'}
       </FieldLabel>
@@ -39,9 +45,9 @@ export function SelectField({
         onValueChange={(value) => field.handleChange(value ?? '')}
       >
         <SelectTrigger
-          id={field.name}
+          id={fieldId}
           aria-invalid={isInvalid}
-          aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+          aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
         >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
@@ -56,7 +62,7 @@ export function SelectField({
         </SelectContent>
       </Select>
       {description && <FieldDescription>{description}</FieldDescription>}
-      {isInvalid && <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />}
+      {isInvalid && <FieldError id={`${fieldId}-error`} errors={field.state.meta.errors} />}
     </Field>
   );
 }

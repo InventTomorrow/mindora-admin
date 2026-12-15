@@ -1,6 +1,7 @@
 'use client';
 
 import { createFormHookContexts } from '@tanstack/react-form';
+import { useId } from 'react';
 
 export const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
@@ -12,6 +13,15 @@ export const { fieldContext, formContext, useFieldContext, useFormContext } =
 export function useFieldInvalid() {
   const field = useFieldContext();
   return field.state.meta.isTouched && !field.state.meta.isValid;
+}
+
+/**
+ * The ID that ties a field's label, control and error together. Not the field's name: a page and
+ * a dialog can both have a "name" field, and a label would then point at the wrong one.
+ */
+export function useFieldId() {
+  const { name } = useFieldContext();
+  return `${name}-${useId()}`;
 }
 
 /** Props every field component shares. */

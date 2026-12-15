@@ -2,7 +2,12 @@
 
 import { FileUploader } from '@/components/file-uploader';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
-import { useFieldContext, useFieldInvalid, type BaseFieldProps } from '@/lib/form-context';
+import {
+  useFieldContext,
+  useFieldId,
+  useFieldInvalid,
+  type BaseFieldProps
+} from '@/lib/form-context';
 
 export function FileUploadField({
   label,
@@ -15,11 +20,12 @@ export function FileUploadField({
   maxFiles?: number;
 }) {
   const field = useFieldContext<File[] | undefined>();
+  const fieldId = useFieldId();
   const isInvalid = useFieldInvalid();
 
   return (
     <Field data-invalid={isInvalid}>
-      <FieldLabel htmlFor={field.name}>
+      <FieldLabel htmlFor={fieldId}>
         {label}
         {required && ' *'}
       </FieldLabel>
@@ -32,7 +38,7 @@ export function FileUploadField({
         maxFiles={maxFiles}
       />
       {description && <FieldDescription>{description}</FieldDescription>}
-      {isInvalid && <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />}
+      {isInvalid && <FieldError id={`${fieldId}-error`} errors={field.state.meta.errors} />}
     </Field>
   );
 }

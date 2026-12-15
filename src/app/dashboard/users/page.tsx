@@ -1,31 +1,25 @@
+import type { Metadata } from 'next';
 import PageContainer from '@/components/layout/page-container';
-import UserListingPage from '@/features/users/components/user-listing';
+import { hasPermission } from '@/features/auth/api/data';
+import { UserListing } from '@/features/users/components/user-listing';
+import { AddUser } from '@/features/users/components/user-sheet';
 import { searchParamsCache } from '@/lib/searchparams';
-import type { SearchParams } from 'nuqs/server';
-import { usersInfoContent } from '@/features/users/info-content';
-import { UserFormSheetTrigger } from '@/features/users/components/user-form-sheet';
 
-export const metadata = {
-  title: 'Dashboard: Users'
-};
+export const metadata: Metadata = { title: 'Users' };
 
-type PageProps = {
-  searchParams: Promise<SearchParams>;
-};
-
-export default async function UsersPage(props: PageProps) {
-
-  const searchParams = await props.searchParams;
-  searchParamsCache.parse(searchParams);
+export default async function UsersPage({ searchParams }: PageProps<'/dashboard/users'>) {
+  if (!(await hasPermission('users.manage'))) {
+    return <PageContainer access={false}>{null}</PageContainer>;
+  }
+  await searchParamsCache.parse(searchParams);
 
   return (
     <PageContainer
       pageTitle='Users'
-      pageDescription='Manage users (React Query + nuqs table pattern.)'
-      infoContent={usersInfoContent}
-      pageHeaderAction={<UserFormSheetTrigger />}
+      pageDescription='People who read in the mobile app. Staff are under Team and roles.'
+      pageHeaderAction={<AddUser />}
     >
-      <UserListingPage />
+      <UserListing />
     </PageContainer>
   );
 }

@@ -11,7 +11,12 @@ import {
   FieldSet
 } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
-import { useFieldContext, useFieldInvalid, type BaseFieldProps } from '@/lib/form-context';
+import {
+  useFieldContext,
+  useFieldId,
+  useFieldInvalid,
+  type BaseFieldProps
+} from '@/lib/form-context';
 
 /**
  * Multi-select checkbox group over a `string[]` value. Use with
@@ -34,6 +39,7 @@ export function CheckboxGroupField({
   className?: string;
 }) {
   const field = useFieldContext<string[]>();
+  const fieldId = useFieldId();
   const isInvalid = useFieldInvalid();
 
   return (
@@ -47,11 +53,11 @@ export function CheckboxGroupField({
         {options.map((opt) => (
           <Field key={opt.value} orientation='horizontal' data-invalid={isInvalid}>
             <Checkbox
-              id={`${field.name}-${opt.value}`}
+              id={`${fieldId}-${opt.value}`}
               name={field.name}
               disabled={opt.disabled}
               aria-invalid={isInvalid}
-              aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+              aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
               checked={field.state.value.includes(opt.value)}
               onCheckedChange={(checked) => {
                 if (checked) {
@@ -64,13 +70,13 @@ export function CheckboxGroupField({
                 }
               }}
             />
-            <FieldLabel htmlFor={`${field.name}-${opt.value}`} className='font-normal'>
+            <FieldLabel htmlFor={`${fieldId}-${opt.value}`} className='font-normal'>
               {opt.label}
             </FieldLabel>
           </Field>
         ))}
       </FieldGroup>
-      {isInvalid && <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />}
+      {isInvalid && <FieldError id={`${fieldId}-error`} errors={field.state.meta.errors} />}
     </FieldSet>
   );
 }

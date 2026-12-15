@@ -28,11 +28,13 @@ import {
 interface DataTablePaginationProps<TData extends RowData> extends React.ComponentProps<'div'> {
   table: ReactTable<DataTableFeatures, TData, unknown>;
   pageSizeOptions?: number[];
+  summary?: string;
 }
 
 export function DataTablePagination<TData extends RowData>({
   table,
   pageSizeOptions = [10, 20, 30, 40, 50],
+  summary,
   className,
   ...props
 }: DataTablePaginationProps<TData>) {
@@ -53,6 +55,7 @@ export function DataTablePagination<TData extends RowData>({
           selectedRowCount={selectedRowCount}
           visibleSelectedRowCount={visibleSelectedRowCount}
           pageSizeOptions={pageSizeOptions}
+          summary={summary}
           className={className}
           {...props}
         />
@@ -70,6 +73,7 @@ interface DataTablePaginationContentProps<
   selectedRowCount: number;
   visibleSelectedRowCount: number;
   pageSizeOptions: number[];
+  summary?: string;
 }
 
 function DataTablePaginationContent<TData extends RowData>({
@@ -79,6 +83,7 @@ function DataTablePaginationContent<TData extends RowData>({
   selectedRowCount,
   visibleSelectedRowCount,
   pageSizeOptions,
+  summary,
   className,
   ...props
 }: DataTablePaginationContentProps<TData>) {
@@ -91,18 +96,17 @@ function DataTablePaginationContent<TData extends RowData>({
   return (
     <div
       data-slot='data-table-pagination'
-      className={cn(
-        'flex w-full flex-wrap items-center justify-between gap-2 overflow-auto p-1 sm:gap-8',
-        className
-      )}
+      className={cn('flex w-full flex-wrap items-center justify-between gap-2 sm:gap-8', className)}
       {...props}
     >
       <div role='status' className='text-sm whitespace-nowrap text-muted-foreground'>
-        {selectedRowCount} {selectedRowCount === 1 ? 'row' : 'rows'} selected
-        {selectedRowCount > visibleSelectedRowCount
-          ? ` (${selectedRowCount - visibleSelectedRowCount} not shown)`
-          : ''}
-        .
+        {selectedRowCount === 0 && summary
+          ? summary
+          : `${selectedRowCount} selected${
+              selectedRowCount > visibleSelectedRowCount
+                ? ` (${selectedRowCount - visibleSelectedRowCount} on other pages)`
+                : ''
+            }`}
       </div>
       <div className='flex items-center gap-2 sm:gap-6 lg:gap-8'>
         <div className='hidden items-center gap-2 sm:flex'>
@@ -137,7 +141,7 @@ function DataTablePaginationContent<TData extends RowData>({
           role='status'
           className='flex items-center justify-center text-sm font-medium whitespace-nowrap'
         >
-          Page {pageIndex + 1} of {pageCount}
+          Page {pageIndex + 1} of {Math.max(pageCount, 1)}
         </div>
         <div className='flex items-center gap-1'>
           <Button

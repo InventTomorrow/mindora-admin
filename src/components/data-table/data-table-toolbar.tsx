@@ -37,7 +37,7 @@ export function DataTableToolbar<TData extends RowData>({
   return (
     <div
       data-slot='data-table-toolbar'
-      className={cn('flex w-full items-start justify-between gap-2 p-1', className)}
+      className={cn('flex w-full items-start justify-between gap-2', className)}
       {...props}
     >
       <div className='flex flex-1 flex-wrap items-center gap-2'>
@@ -83,7 +83,13 @@ function DataTableToolbarFilter<TData extends RowData>({
   switch (columnMeta.variant) {
     case 'text':
       return (
-        <DataTableFilterInput column={column} placeholder={placeholder} className='w-40 lg:w-56' />
+        <DataTableFilterInput
+          column={column}
+          type='search'
+          aria-label={placeholder}
+          placeholder={placeholder}
+          className='w-full sm:w-64'
+        />
       );
 
     case 'number':

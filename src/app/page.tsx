@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
+import { HOME_PATH } from '@/config/nav-config';
 
 export default function Page() {
-  redirect('/dashboard/overview');
+  redirect(HOME_PATH);
 }

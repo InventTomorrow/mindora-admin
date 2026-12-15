@@ -2,18 +2,19 @@
 
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { useFieldContext, type BaseFieldProps } from '@/lib/form-context';
+import { useFieldContext, useFieldId, type BaseFieldProps } from '@/lib/form-context';
 
 /** Native color picker with a hex text input beside it. */
 export function ColorField({ label, description }: Omit<BaseFieldProps, 'required'>) {
   const field = useFieldContext<string>();
+  const fieldId = useFieldId();
 
   return (
     <Field>
-      <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
+      <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
       <div className='flex items-center gap-3'>
         <input
-          id={field.name}
+          id={fieldId}
           aria-label={label}
           type='color'
           value={field.state.value}

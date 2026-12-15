@@ -1,12 +1,26 @@
 import * as z from 'zod';
 
-export const userSchema = z.object({
-  first_name: z.string().min(2, 'First name must be at least 2 characters'),
-  last_name: z.string().min(2, 'Last name must be at least 2 characters'),
-  email: z.email('Please enter a valid email'),
-  phone: z.string().min(1, 'Phone number is required'),
-  role: z.string().min(1, 'Please select a role'),
-  status: z.string().min(1, 'Please select a status')
+export const suspensionSchema = z.object({
+  suspended: z.boolean(),
+  reason: z
+    .string()
+    .trim()
+    .max(500, 'Use 500 characters or fewer')
+    .nullable()
+    .transform((value) => value || null)
 });
 
-export type UserFormValues = z.infer<typeof userSchema>;
+export type SuspensionInput = z.output<typeof suspensionSchema>;
+
+const userFields = z.object({
+  name: z.string().trim().min(2, 'Enter a name').max(100, 'Use 100 characters or fewer'),
+  email: z.email('Enter a valid email address').transform((email) => email.toLowerCase())
+});
+
+/** Someone added by staff. They choose their own password from a link we email. */
+export const userInputSchema = userFields.extend({ emailVerified: z.boolean() });
+export const userUpdateSchema = userFields.partial();
+
+export type UserFormValues = z.input<typeof userInputSchema>;
+export type UserInput = z.output<typeof userInputSchema>;
+export type UserUpdateInput = z.output<typeof userUpdateSchema>;
