@@ -16,7 +16,7 @@ export default async function UsersPage({ searchParams }: PageProps<'/dashboard/
   return (
     <PageContainer
       pageTitle='Users'
-      pageDescription='People who read in the mobile app. Staff are under Team and roles.'
+      pageDescription='People who read in the mobile app. Manage dashboard users under Team and roles.'
       pageHeaderAction={<AddUser />}
     >
       <UserListing />

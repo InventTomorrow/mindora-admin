@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react';
 import { BrandMark } from '@/components/brand-mark';
-import { FlatplanArt } from '@/features/auth/components/flatplan-art';
+import { BookShowcase } from '@/features/auth/components/book-showcase';
+import type { ReactNode } from 'react';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className='grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]'>
-      <main className='flex flex-col px-6 py-8 sm:px-10'>
+    <div className='grid min-h-dvh grid-rows-[1fr_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-1'>
+      <main className='flex min-w-0 flex-col px-6 pt-8 sm:px-10 lg:pb-8'>
         <div className='flex items-center gap-2.5'>
           <BrandMark />
           <span className='text-base font-semibold'>Mindora Admin</span>
@@ -14,9 +14,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           {children}
         </div>
       </main>
-      <div className='bg-sidebar hidden items-center justify-center border-l p-12 lg:flex'>
-        <FlatplanArt />
-      </div>
+      <BookShowcase />
     </div>
   );
 }

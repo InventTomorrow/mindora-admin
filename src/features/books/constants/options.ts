@@ -16,6 +16,7 @@ export const BOOK_STATUS: Record<BookStatus, StatusStyle> = {
   DRAFT: { label: 'Draft', icon: 'circleDashed', tone: 'neutral' },
   GENERATING: { label: 'Generating', icon: 'progress', tone: 'info' },
   IN_REVIEW: { label: 'In review', icon: 'clock', tone: 'warning' },
+  CHANGES_REQUESTED: { label: 'Changes requested', icon: 'alertCircle', tone: 'warning' },
   APPROVED: { label: 'Approved', icon: 'checks', tone: 'info' },
   PUBLISHED: { label: 'Published', icon: 'circleCheck', tone: 'success' },
   ARCHIVED: { label: 'Archived', icon: 'archive', tone: 'neutral' }

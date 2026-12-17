@@ -11,7 +11,7 @@ import {
   bulkUpdateSchema
 } from '@/features/books/schemas/book';
 import { joinNames } from '@/lib/api-types';
-import { getDb, newId, type BookRecord, type StaffRecord } from '../db';
+import { getDb, newId, type BookRecord, type AdminUserRecord } from '../db';
 import {
   listParam,
   MockHttpError,
@@ -21,7 +21,7 @@ import {
   sortBy,
   type MockRoute
 } from '../http';
-import { notifyStaff } from '../notify-staff';
+import { notifyUsers } from '../notify-users';
 
 const isPresent = <T>(value: T | null | undefined): value is T => value != null;
 
@@ -33,8 +33,8 @@ function toCategoryRef(id: string | null) {
   return { id: category.id, name: category.name, parentName, status: category.status };
 }
 
-export function toStaffRef(id: string | null) {
-  const person = getDb().staff.find((s) => s.id === id);
+export function toUserRef(id: string | null) {
+  const person = getDb().adminUsers.find((s) => s.id === id);
   return person ? { id: person.id, name: person.name ?? person.email } : null;
 }
 
@@ -66,8 +66,8 @@ function toBook(book: BookRecord): Book {
     primaryCategory,
     secondaryCategories: secondaryCategoryIds.map(toCategoryRef).filter(isPresent),
     tags: tagIds.map((id) => getDb().tags.find((tag) => tag.id === id)).filter(isPresent),
-    assignedEditor: toStaffRef(assignedEditorId),
-    updatedBy: toStaffRef(updatedById),
+    assignedEditor: toUserRef(assignedEditorId),
+    updatedBy: toUserRef(updatedById),
     readiness: [
       { key: 'PRIMARY_CATEGORY', ready: primaryCategory?.status === 'ACTIVE' },
       { key: 'EVIDENCE', ready: hasEvidence },
@@ -120,7 +120,7 @@ function assertRevision(book: BookRecord, body: unknown) {
   const { revision } = parseBody(z.object({ revision: z.number() }), body);
   if (revision !== book.revision) {
     throw new MockHttpError(409, 'REVISION_CONFLICT', 'Someone else saved this book first', {
-      updatedBy: toStaffRef(book.updatedById),
+      updatedBy: toUserRef(book.updatedById),
       updatedAt: book.updatedAt
     });
   }
@@ -158,11 +158,11 @@ function assertPublishedKeepsCategory(book: BookRecord, primaryCategoryId: strin
   }
 }
 
-const save = (book: BookRecord, change: Partial<BookRecord>, staff: StaffRecord) =>
+const save = (book: BookRecord, change: Partial<BookRecord>, user: AdminUserRecord) =>
   Object.assign(book, change, {
     revision: book.revision + 1,
     updatedAt: new Date().toISOString(),
-    updatedById: staff.id
+    updatedById: user.id
   });
 
 const permission = 'books.manage' as const;
@@ -212,7 +212,7 @@ export const bookRoutes: MockRoute[] = [
     path: '/admin/books/options',
     handle: (): BookOptions => ({
       editors: getDb()
-        .staff.filter((p) => p.status === 'ACTIVE' && p.role !== 'DESIGNER')
+        .adminUsers.filter((p) => p.status === 'ACTIVE' && p.role !== 'DESIGNER')
         .map(({ id, name, email }) => ({ id, name: name ?? email }))
     })
   },
@@ -220,7 +220,7 @@ export const bookRoutes: MockRoute[] = [
     method: 'POST',
     path: '/admin/books',
     permission,
-    handle: ({ body, staff }) => {
+    handle: ({ body, user }) => {
       const input = parseBody(bookCreateSchema, body);
       assertAuthorsExist(input.authorIds);
       assertCategoriesExist([input.primaryCategoryId]);
@@ -230,7 +230,7 @@ export const bookRoutes: MockRoute[] = [
         ...input,
         id: newId('book'),
         subtitle: null,
-        coverUrl: null,
+        coverUrl: input.coverUrl ?? null,
         description: null,
         difficulty: null,
         audience: null,
@@ -238,13 +238,13 @@ export const bookRoutes: MockRoute[] = [
         status: 'DRAFT',
         secondaryCategoryIds: [],
         tagIds: [],
-        assignedEditorId: staff.id,
+        assignedEditorId: user.id,
         hasEvidence: false,
         hasRights: false,
         revision: 1,
         createdAt: now,
         updatedAt: now,
-        updatedById: staff.id
+        updatedById: user.id
       };
       getDb().books.push(book);
       return toBook(book);
@@ -254,7 +254,7 @@ export const bookRoutes: MockRoute[] = [
     method: 'PATCH',
     path: '/admin/books/bulk',
     permission,
-    handle: ({ body, staff }) => {
+    handle: ({ body, user }) => {
       const input = parseBody(bulkUpdateSchema, body);
       const books = input.ids.map(findBook);
       assertCategoriesExist([input.primaryCategoryId, ...input.addCategoryIds]);
@@ -271,7 +271,7 @@ export const bookRoutes: MockRoute[] = [
           secondaryCategoryIds: [...secondary].filter((id) => id !== primaryCategoryId),
           tagIds: [...new Set([...book.tagIds, ...input.addTagIds])]
         };
-        save(book, change, staff);
+        save(book, change, user);
       }
       return { updated: books.length };
     }
@@ -281,7 +281,7 @@ export const bookRoutes: MockRoute[] = [
     method: 'PATCH',
     path: '/admin/books/:id',
     permission,
-    handle: ({ params, body, staff }) => {
+    handle: ({ params, body, user }) => {
       const book = findBook(params.id);
       const input = parseBody(bookUpdateSchema, body);
       assertRevision(book, body);
@@ -297,16 +297,16 @@ export const bookRoutes: MockRoute[] = [
       assertPublishedKeepsCategory(book, input.primaryCategoryId);
       assertNotDuplicate(input, body, book.id);
       const isReassigned = input.assignedEditorId !== book.assignedEditorId;
-      const saved = toBook(save(book, input, staff));
+      const saved = toBook(save(book, input, user));
       if (isReassigned && input.assignedEditorId) {
-        notifyStaff(
+        notifyUsers(
           {
             topic: 'BOOKS',
             title: `${book.title} was assigned to you`,
-            body: `${toStaffRef(staff.id)?.name} asked you to work on this book.`,
+            body: `${toUserRef(user.id)?.name} asked you to work on this book.`,
             href: `/dashboard/books/${book.id}`
           },
-          { to: input.assignedEditorId, except: staff.id }
+          { to: input.assignedEditorId, except: user.id }
         );
       }
       return saved;
@@ -316,7 +316,7 @@ export const bookRoutes: MockRoute[] = [
     method: 'POST',
     path: '/admin/books/:id/archive',
     permission,
-    handle: ({ params, staff }) => {
+    handle: ({ params, user }) => {
       const book = findBook(params.id);
       if (book.status === 'PUBLISHED') {
         throw new MockHttpError(409, 'BOOK_PUBLISHED', 'Unpublish this book before archiving it');
@@ -324,19 +324,19 @@ export const bookRoutes: MockRoute[] = [
       if (book.status === 'GENERATING') {
         throw new MockHttpError(409, 'BOOK_BUSY', 'Wait for generation to finish, then archive');
       }
-      return toBook(save(book, { status: 'ARCHIVED' }, staff));
+      return toBook(save(book, { status: 'ARCHIVED' }, user));
     }
   },
   {
     method: 'POST',
     path: '/admin/books/:id/restore',
     permission,
-    handle: ({ params, staff }) => {
+    handle: ({ params, user }) => {
       const book = findBook(params.id);
       if (book.status !== 'ARCHIVED') {
         throw new MockHttpError(409, 'BOOK_NOT_ARCHIVED', 'This book isn’t archived');
       }
-      return toBook(save(book, { status: 'DRAFT' }, staff));
+      return toBook(save(book, { status: 'DRAFT' }, user));
     }
   },
   {

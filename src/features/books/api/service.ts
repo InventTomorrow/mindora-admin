@@ -11,8 +11,8 @@ const send = <T>(method: string, path: string, body?: unknown) =>
 /** Set after the person confirms that this really is a separate book. */
 type DuplicateChoice = { allowDuplicate?: true };
 
-export const getBooks = (filters: BookFilters) =>
-  apiClient<BooksResponse>(`/admin/books?${toSearchParams(filters)}`);
+export const getBooks = (filters: BookFilters, signal?: AbortSignal) =>
+  apiClient<BooksResponse>(`/admin/books?${toSearchParams(filters)}`, { signal });
 export const getBook = (id: string) => apiClient<Book>(`/admin/books/${id}`);
 export const getBookOptions = () => apiClient<BookOptions>('/admin/books/options');
 

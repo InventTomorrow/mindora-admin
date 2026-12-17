@@ -1,8 +1,17 @@
-import type { StaffRole } from '@/lib/permissions';
+import type { UserRole } from '@/lib/permissions';
 
-export type CurrentStaff = { id: string; name: string; email: string; role: StaffRole };
+export type CurrentUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+};
 
 /** Returned by sign-in and invite acceptance. The token never reaches the browser. */
-export type SessionResponse = { token: string; expiresAt: string; staff: CurrentStaff };
+export type SessionResponse = {
+  token: string;
+  expiresAt: string;
+  user: CurrentUser;
+};
 
-export type InvitePreview = { email: string; role: StaffRole };
+export type InvitePreview = { email: string; role: UserRole; existingReader?: boolean };

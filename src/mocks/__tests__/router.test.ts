@@ -62,13 +62,13 @@ describe('sessions and roles', () => {
     const editor = await signIn('CONTENT_EDITOR');
     const admin = await signIn('SUPER_ADMIN');
     expect((await editor('GET', '/admin/books')).status).toBe(200);
-    await admin('PATCH', '/admin/team/staff_editor', { status: 'DEACTIVATED' });
+    await admin('PATCH', '/admin/team/user_editor', { status: 'DEACTIVATED' });
     expect((await editor('GET', '/admin/books')).status).toBe(401);
   });
 
   it('stops people changing their own access', async () => {
     const admin = await signIn('SUPER_ADMIN');
-    const res = await admin('PATCH', '/admin/team/staff_admin', { role: 'DESIGNER' });
+    const res = await admin('PATCH', '/admin/team/user_admin', { role: 'DESIGNER' });
     expect(res.code).toBe('CANNOT_CHANGE_SELF');
   });
 
@@ -84,7 +84,10 @@ describe('sessions and roles', () => {
       path: '/admin/invites/accept',
       body: { token, name: 'New Person', password: 'a long enough password' }
     };
-    expect((await handleMockRequest(accept)).status).toBe(201);
+    expect(await handleMockRequest(accept)).toMatchObject({
+      status: 201,
+      body: { user: { id: invited.body.id, name: 'New Person', role: 'DESIGNER' } }
+    });
     expect((await handleMockRequest(accept)).status).toBe(404);
 
     const team = await admin<TeamResponse>('GET', '/admin/team?search=new.person');

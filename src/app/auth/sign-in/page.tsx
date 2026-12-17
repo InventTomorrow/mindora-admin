@@ -1,16 +1,16 @@
-import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
-import { getCurrentStaff } from '@/features/auth/api/data';
+import { getCurrentUser } from '@/features/auth/api/data';
 import { MockSignIn } from '@/features/auth/components/mock-sign-in';
 import { SignInForm } from '@/features/auth/components/sign-in-form';
 import { toNextPath } from '@/features/auth/utils/next-path';
 import { getApiMode } from '@/lib/server/backend';
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
 export default async function SignInPage({ searchParams }: PageProps<'/auth/sign-in'>) {
   const nextPath = toNextPath((await searchParams).next);
-  if (await getCurrentStaff()) redirect(nextPath);
+  if (await getCurrentUser()) redirect(nextPath);
 
   const isMock = getApiMode() === 'mock';
   return (
@@ -20,7 +20,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/auth/sign
         <p className='text-muted-foreground'>
           {isMock
             ? 'This copy runs on sample data. Choose a role to see what that person can do.'
-            : 'Use the email address your invite was sent to.'}
+            : 'Use your staff email and password. Readers sign in through the Mindora app.'}
         </p>
       </div>
       {isMock ? <MockSignIn nextPath={nextPath} /> : <SignInForm nextPath={nextPath} />}

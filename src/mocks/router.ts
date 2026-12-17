@@ -8,7 +8,9 @@ import { billingRoutes } from './handlers/billing';
 import { bookRoutes } from './handlers/books';
 import { categoryRoutes } from './handlers/categories';
 import { contentRoutes } from './handlers/content';
+import { dashboardRoutes } from './handlers/dashboard';
 import { importRoutes } from './handlers/imports';
+import { imageRoutes } from './handlers/images';
 import { notificationRoutes } from './handlers/notifications';
 import { reviewRoutes } from './handlers/reviews';
 import { settingsRoutes } from './handlers/settings';
@@ -24,12 +26,14 @@ import { runImports } from './imports';
  */
 const routes: MockRoute[] = [
   ...authRoutes,
+  ...dashboardRoutes,
   ...teamRoutes,
   ...categoryRoutes,
   ...authorRoutes,
   ...bookRoutes,
   ...contentRoutes,
   ...importRoutes,
+  ...imageRoutes,
   ...reviewRoutes,
   ...userRoutes,
   ...billingRoutes,
@@ -54,13 +58,13 @@ function matchPath(pattern: string, pathname: string) {
 function authenticate(token: string | undefined) {
   const db = getDb();
   const session = token ? db.sessions.get(token) : undefined;
-  const staff = db.staff.find((person) => person.id === session?.staffId);
+  const user = db.adminUsers.find((person) => person.id === session?.userId);
   const isExpired = session && Date.parse(session.expiresAt) < Date.now();
-  if (!staff || isExpired || staff.status !== 'ACTIVE') {
+  if (!user || isExpired || user.status !== 'ACTIVE') {
     throw new MockHttpError(401, 'SESSION_INVALID', 'Your session has ended. Sign in again');
   }
-  staff.lastActiveAt = new Date().toISOString();
-  return staff;
+  user.lastActiveAt = new Date().toISOString();
+  return user;
 }
 
 export type MockRequest = { method: string; path: string; body?: unknown; token?: string };
@@ -75,8 +79,8 @@ export async function handleMockRequest({ method, path, body, token }: MockReque
 
       const ctx = { params, query: url.searchParams, body, token } as MockContext;
       if (!route.isPublic) {
-        ctx.staff = authenticate(token);
-        if (route.permission && !can(ctx.staff.role, route.permission)) {
+        ctx.user = authenticate(token);
+        if (route.permission && !can(ctx.user.role, route.permission)) {
           throw new MockHttpError(403, 'PERMISSION_DENIED', 'Your role can’t do this');
         }
       }

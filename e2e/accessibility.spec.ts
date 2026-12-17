@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { open, signIn } from './support';
 
 const SCREENS = [
+  '/dashboard/overview',
   '/dashboard/authors',
   '/dashboard/authors/new',
   '/dashboard/authors/author_cal-newport',

@@ -19,12 +19,15 @@ import type { Book } from '../api/types';
 import { DIFFICULTY_OPTIONS, LANGUAGE_OPTIONS } from '../constants/options';
 import { bookUpdateSchema, type BookFormValues } from '../schemas/book';
 import { mergeEdits, toFormValues } from '../utils/book-values';
+import { BookSummary } from './book-summary';
+import { BookCoverPanel } from './book-cover-panel';
 import { ConflictDialog } from './conflict-dialog';
 import { DuplicateDialog, getDuplicates } from './duplicate-dialog';
 import { TaxonomySuggestionPanel } from './taxonomy-suggestion';
 
 export function BookForm({ book }: { book: Book }) {
   const queryClient = useQueryClient();
+  const [uploading, setUploading] = useState(false);
   // The version being edited. A background refresh must not move it while there are edits, or a
   // save would silently replace someone else's work instead of being refused.
   const [base, setBase] = useState(book);
@@ -88,13 +91,32 @@ export function BookForm({ book }: { book: Book }) {
   const duplicates = getDuplicates(mutation.error);
   const isExplained = duplicates || hasErrorCode(mutation.error, 'REVISION_CONFLICT');
 
-  return (
+  const summary = (
+    <BookSummary book={book}>
+      <form.Field
+        name='coverUrl'
+        children={(field) => (
+          <BookCoverPanel
+            book={book}
+            value={field.state.value}
+            editor={{
+              onChange: field.handleChange,
+              onBusyChange: setUploading,
+              disabled: mutation.isPending
+            }}
+          />
+        )}
+      />
+    </BookSummary>
+  );
+
+  const details = (
     <form
       noValidate
-      className='flex min-w-0 flex-col gap-8'
+      className='flex min-w-0 flex-col gap-6'
       onSubmit={(e) => {
         e.preventDefault();
-        void form.handleSubmit();
+        if (!uploading) void form.handleSubmit();
       }}
     >
       <fieldset disabled={mutation.isPending} className='contents'>
@@ -251,7 +273,7 @@ export function BookForm({ book }: { book: Book }) {
             <Button
               type='button'
               variant='ghost'
-              disabled={!isDirty || mutation.isPending}
+              disabled={!isDirty || mutation.isPending || uploading}
               onClick={() => {
                 mutation.reset();
                 form.reset();
@@ -260,7 +282,7 @@ export function BookForm({ book }: { book: Book }) {
               Discard
             </Button>
             <form.AppForm>
-              <form.SubmitButton disabled={!isDirty} loadingLabel='Saving'>
+              <form.SubmitButton disabled={!isDirty || uploading} loadingLabel='Saving'>
                 Save changes
               </form.SubmitButton>
             </form.AppForm>
@@ -295,6 +317,13 @@ export function BookForm({ book }: { book: Book }) {
       )}
     </form>
   );
+
+  return (
+    <>
+      {summary}
+      {details}
+    </>
+  );
 }
 
 function Section({
@@ -307,12 +336,12 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className='flex max-w-2xl flex-col gap-4 not-first:border-t not-first:pt-8'>
+    <section className='flex min-w-0 flex-col gap-3 not-first:border-t not-first:pt-6'>
       <div className='flex flex-col gap-1'>
         <h2 className='text-base font-semibold'>{title}</h2>
         {description && <p className='text-muted-foreground text-sm'>{description}</p>}
       </div>
-      <FieldGroup>{children}</FieldGroup>
+      <FieldGroup className='gap-4'>{children}</FieldGroup>
     </section>
   );
 }

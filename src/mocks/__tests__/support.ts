@@ -1,9 +1,9 @@
 import type { SessionResponse } from '@/features/auth/api/types';
-import type { StaffRole } from '@/lib/permissions';
+import type { UserRole } from '@/lib/permissions';
 import { handleMockRequest } from '../router';
 
 /** Signs in as a role and returns a function that calls the mock backend as that person. */
-export async function signIn(role: StaffRole) {
+export async function signIn(role: UserRole) {
   const { body } = await handleMockRequest({
     method: 'POST',
     path: '/admin/auth/mock-login',

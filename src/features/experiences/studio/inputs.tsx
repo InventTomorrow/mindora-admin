@@ -3,6 +3,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { AnswersInput, type AnswersValue } from '@/components/forms/answers-input';
 import { TextListInput } from '@/components/forms/text-list-input';
+import { ImageUpload } from '@/features/images/components/image-upload';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import {
@@ -305,10 +306,20 @@ export function VerifiedInput({ id, value, onChange, readOnly }: InputProps<bool
 }
 
 export function ImageInput({ id, value: image, onChange, readOnly }: InputProps<ImageValue>) {
+  const [uploading, setUploading] = useState(false);
   const url = image.url.trim();
   const isBroken = url !== '' && !IMAGE_URL.test(url);
   return (
     <Group label='Image'>
+      {!readOnly && (
+        <ImageUpload
+          key={id}
+          label='Card image'
+          value={url}
+          onChange={(next) => onChange({ ...image, url: next ?? '' })}
+          onBusyChange={setUploading}
+        />
+      )}
       <Field data-invalid={isBroken}>
         <FieldLabel htmlFor={id} className='sr-only'>
           Image address
@@ -319,17 +330,17 @@ export function ImageInput({ id, value: image, onChange, readOnly }: InputProps<
           value={image.url}
           placeholder='https://'
           maxLength={2000}
-          readOnly={readOnly}
+          readOnly={readOnly || uploading}
           autoComplete='off'
           aria-invalid={isBroken || undefined}
           aria-describedby={`${id}-hint`}
           onChange={(e) => onChange({ ...image, url: e.target.value })}
         />
         {isBroken ? (
-          <FieldError id={`${id}-hint`}>Use a full address that starts with https://</FieldError>
+          <FieldError id={`${id}-hint`}>Use an HTTPS address before publishing.</FieldError>
         ) : (
           <FieldDescription id={`${id}-hint`}>
-            Optional. Paste the address of an image you have the rights to.
+            Or paste a link. Only use images you have the rights to.
           </FieldDescription>
         )}
       </Field>
@@ -341,7 +352,7 @@ export function ImageInput({ id, value: image, onChange, readOnly }: InputProps<
             hint='Read aloud to people who can’t see it.'
             maxLength={300}
             value={image.altText}
-            readOnly={readOnly}
+            readOnly={readOnly || uploading}
             onChange={(altText) => onChange({ ...image, altText })}
           />
           <Field>
@@ -349,7 +360,7 @@ export function ImageInput({ id, value: image, onChange, readOnly }: InputProps<
             <NativeSelect
               id={`${id}-place`}
               value={image.placement}
-              disabled={readOnly}
+              disabled={readOnly || uploading}
               onChange={(e) =>
                 onChange({ ...image, placement: e.target.value as ImageValue['placement'] })
               }
@@ -362,6 +373,7 @@ export function ImageInput({ id, value: image, onChange, readOnly }: InputProps<
             <Button
               type='button'
               variant='outline'
+              disabled={uploading}
               className='self-start'
               onClick={() => {
                 onChange(NO_IMAGE);

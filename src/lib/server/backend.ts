@@ -4,7 +4,7 @@ import { getSessionToken } from '@/lib/server/session';
 
 /**
  * The only way this app reaches data. `mock` answers from src/mocks, `live` calls BACKEND_URL.
- * Development defaults to mock because the studio API does not exist yet; a production
+ * Local development uses the same API as production by default. A production
  * deployment never serves mock data.
  */
 export type ApiMode = 'mock' | 'live';
@@ -21,17 +21,20 @@ export function getApiMode(): ApiMode {
   if (configured === 'mock' && isProduction) {
     throw new Error('ADMIN_API_MODE=mock is not allowed in production');
   }
-  return (configured as ApiMode | undefined) ?? (isProduction ? 'live' : 'mock');
+  return configured === 'mock' ? 'mock' : 'live';
 }
 
-function getBackendUrl() {
-  const url = process.env.BACKEND_URL;
+export function getBackendUrl() {
+  const url =
+    process.env.BACKEND_URL ||
+    (process.env.NODE_ENV !== 'production' ? 'http://localhost:3000' : '');
   if (!url) throw new Error('BACKEND_URL is required when ADMIN_API_MODE is live');
 
   const { protocol, hostname } = new URL(url);
   const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
   if (protocol !== 'https:' && !isLocal) throw new Error('BACKEND_URL must use https');
-  return url.replace(/\/$/, '');
+  const root = url.replace(/\/+$/, '');
+  return root.endsWith('/api/v1') ? root : root + '/api/v1';
 }
 
 export type BackendRequest = {
@@ -41,6 +44,7 @@ export type BackendRequest = {
   body?: unknown;
   token?: string;
   idempotencyKey?: string;
+  signal?: AbortSignal;
 };
 
 export type BackendResponse = { status: number; body: unknown };
@@ -64,7 +68,7 @@ export async function requestBackend(request: BackendRequest): Promise<BackendRe
     const res = await fetch(`${getBackendUrl()}${path}`, {
       method,
       headers: {
-        Accept: 'application/json',
+        Accept: 'application/vnd.mindora.studio+json',
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
         ...(idempotencyKey && { 'Idempotency-Key': idempotencyKey })
@@ -72,14 +76,17 @@ export async function requestBackend(request: BackendRequest): Promise<BackendRe
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: 'no-store',
       redirect: 'error',
-      signal: AbortSignal.timeout(TIMEOUT_MS)
+      signal: request.signal
+        ? AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)])
+        : AbortSignal.timeout(TIMEOUT_MS)
     });
     const isEmpty = res.status === 204;
     return { status: res.status, body: isEmpty ? undefined : await res.json() };
   } catch (error) {
+    if (request.signal?.aborted) return { status: 499, body: null };
     console.error('Backend request failed', {
       method,
-      path: path.split('?')[0],
+      path: path.startsWith('/admin/invites/') ? '/admin/invites' : path.split('?')[0],
       reason: error instanceof Error ? error.name : 'unknown'
     });
     return { status: unavailable.statusCode, body: unavailable };

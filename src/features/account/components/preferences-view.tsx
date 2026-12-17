@@ -22,7 +22,7 @@ import {
   TableRow
 } from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useCan, useStaff } from '@/features/auth/components/staff-provider';
+import { useCan, useUser } from '@/features/auth/components/user-provider';
 import { NOTIFICATION_TOPICS, type NotificationTopic } from '@/features/notifications/api/types';
 import { TOPICS } from '@/features/notifications/constants/topics';
 import { useIsClient } from '@/hooks/use-is-client';
@@ -30,11 +30,11 @@ import { getErrorMessage } from '@/lib/api-error';
 import { CURRENCIES, CURRENCY_OPTIONS } from '@/lib/money';
 import { can } from '@/lib/permissions';
 import { accountMutations, accountQueries } from '../api/queries';
-import { STAFF_CHANNELS } from '../schemas/account';
+import { USER_CHANNELS } from '../schemas/account';
 
-type StaffChannel = (typeof STAFF_CHANNELS)[number];
+type UserChannel = (typeof USER_CHANNELS)[number];
 
-const CHANNEL_HEADINGS: Record<StaffChannel, string> = { IN_APP: 'In this app', EMAIL: 'Email' };
+const CHANNEL_HEADINGS: Record<UserChannel, string> = { IN_APP: 'In this app', EMAIL: 'Email' };
 
 const THEMES = [
   { value: 'system', label: 'Same as my device', icon: 'laptop' },
@@ -163,7 +163,7 @@ function CurrencyChoice() {
 }
 
 function NotificationChoices() {
-  const { role, email } = useStaff();
+  const { role, email } = useUser();
   const { data: preferences } = useSuspenseQuery(accountQueries.preferences());
   const mutation = useSavePreferences();
   const topics = NOTIFICATION_TOPICS.filter((topic) => can(role, TOPICS[topic].permission));
@@ -176,7 +176,7 @@ function NotificationChoices() {
     );
   }
 
-  const toggle = (topic: NotificationTopic, channel: StaffChannel, isOn: boolean) => {
+  const toggle = (topic: NotificationTopic, channel: UserChannel, isOn: boolean) => {
     const others = preferences.notifications[topic].filter((c) => c !== channel);
     mutation.mutate({
       ...preferences,
@@ -196,7 +196,7 @@ function NotificationChoices() {
         <TableHeader>
           <TableRow>
             <TableHead className='pl-0'>Tell me about</TableHead>
-            {STAFF_CHANNELS.map((channel) => (
+            {USER_CHANNELS.map((channel) => (
               <TableHead key={channel} className='w-24 text-center'>
                 {CHANNEL_HEADINGS[channel]}
               </TableHead>
@@ -212,7 +212,7 @@ function NotificationChoices() {
                   {TOPICS[topic].description}
                 </span>
               </TableCell>
-              {STAFF_CHANNELS.map((channel) => (
+              {USER_CHANNELS.map((channel) => (
                 <TableCell key={channel} className='text-center'>
                   <Checkbox
                     aria-label={`${TOPICS[topic].label}: ${CHANNEL_HEADINGS[channel].toLowerCase()}`}

@@ -9,17 +9,21 @@ export const notificationQueries = {
   list: (filters: NotificationFilters) =>
     queryOptions({
       queryKey: [...notificationQueries.all(), 'list', filters] as const,
-      queryFn: () => getNotifications(filters)
+      queryFn: ({ signal }) => getNotifications(filters, signal)
     }),
   unreadCount: () =>
     queryOptions({
       queryKey: [...notificationQueries.all(), 'unread-count'] as const,
-      queryFn: getUnreadCount,
+      queryFn: ({ signal }) => getUnreadCount(signal),
       refetchInterval: POLL_MS
     })
 };
 
 export const notificationMutations = {
-  markRead: () => mutationOptions({ mutationFn: (ids?: string[]) => markRead(ids) }),
-  remove: () => mutationOptions({ mutationFn: deleteNotification })
+  markRead: () =>
+    mutationOptions({
+      scope: { id: 'notifications' },
+      mutationFn: (ids?: string[]) => markRead(ids)
+    }),
+  remove: () => mutationOptions({ scope: { id: 'notifications' }, mutationFn: deleteNotification })
 };

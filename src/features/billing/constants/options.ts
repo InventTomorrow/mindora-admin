@@ -31,7 +31,7 @@ export const INVOICE_STATUS_OPTIONS = (['OVERDUE', ...INVOICE_STATUSES] as const
 }));
 
 export const SOURCE_LABELS: Record<Invoice['source'], string> = {
-  MANUAL: 'Staff',
+  MANUAL: 'Dashboard user',
   SUBSCRIPTION: 'Subscription, automatically'
 };
 export const SOURCE_OPTIONS = (['SUBSCRIPTION', 'MANUAL'] as const).map((value) => ({

@@ -1,7 +1,7 @@
 'use client';
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useCan } from '@/features/auth/components/staff-provider';
+import { useCan } from '@/features/auth/components/user-provider';
 import { bookQueries } from '@/features/books/api/queries';
 import type { Permission } from '@/lib/permissions';
 

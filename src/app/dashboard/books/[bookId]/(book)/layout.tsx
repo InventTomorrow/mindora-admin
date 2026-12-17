@@ -14,10 +14,14 @@ export default async function BookLayout({
 }: LayoutProps<'/dashboard/books/[bookId]'>) {
   const { bookId } = await params;
   const queryClient = getQueryClient();
-  void queryClient
-    .query({ ...contentQueries.overview(bookId), queryFn: () => getOverview(bookId) })
-    .catch(noop);
-  queryClient.setQueryData(bookQueries.detail(bookId).queryKey, await orNotFound(getBook(bookId)));
+  // Render tab counts from the same snapshot on the server and in the browser.
+  const [book] = await Promise.all([
+    orNotFound(getBook(bookId)),
+    queryClient
+      .query({ ...contentQueries.overview(bookId), queryFn: () => getOverview(bookId) })
+      .catch(noop)
+  ]);
+  queryClient.setQueryData(bookQueries.detail(bookId).queryKey, book);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

@@ -7,6 +7,7 @@ export type Category = {
   name: string;
   slug: string;
   description: string | null;
+  coverUrl?: string | null;
   icon: string | null;
   sortOrder: number;
   status: CategoryStatus;

@@ -43,3 +43,7 @@ docker run -d -p 3000:3000 \
   --name shadcn-dashboard \
   shadcn-dashboard
 ```
+
+## File uploads
+
+Keep AWS credentials on the API server. In live mode, use the server's S3 setup instructions and allow the admin origin in bucket CORS. If you use a Content Security Policy, allow the bucket origin in `connect-src` and the image delivery and bucket origins in `img-src`. The admin sends book sources and images directly to signed PUT URLs. With S3 disabled, book imports still use the admin proxy and images require storage configuration. Set the API's `PUBLIC_API_URL` or `CDN_BASE_URL` to a reader-accessible HTTPS origin before publishing images.

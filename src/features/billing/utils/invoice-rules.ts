@@ -1,6 +1,6 @@
 import type { Invoice } from '../api/types';
 
-/** Only what staff made and nobody has paid. The server checks the same rules. */
+/** Only unpaid invoices created by dashboard users. The server checks the same rules. */
 export const canEditInvoice = ({ source, status }: Pick<Invoice, 'source' | 'status'>) =>
   source === 'MANUAL' && status === 'UNPAID';
 

@@ -8,7 +8,7 @@ export type ContentSection<S extends SectionName> = {
   updatedAt: string | null;
   updatedBy: NamedRef | null;
   /** Who wrote what's there now. Null while nothing was. */
-  writtenBy: 'AI' | 'STAFF' | null;
+  writtenBy: 'AI' | 'USER' | null;
   /** Sample words, used until the AI is connected. */
   isPlaceholder: boolean;
   /** Any change takes it away again. */

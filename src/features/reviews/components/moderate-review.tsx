@@ -62,7 +62,9 @@ export function ModerateReview({ review }: { review: Review }) {
             aria-describedby={`${reasonId}-help`}
             onChange={(e) => setReason(e.target.value)}
           />
-          <FieldDescription id={`${reasonId}-help`}>Optional. Only staff see it.</FieldDescription>
+          <FieldDescription id={`${reasonId}-help`}>
+            Optional. Only dashboard users can see it.
+          </FieldDescription>
         </Field>
       </ConfirmDialog>
     </>

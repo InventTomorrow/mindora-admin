@@ -25,9 +25,9 @@ export const passwordFormSchema = passwordInputSchema
     message: 'Choose a password you aren’t using now'
   });
 
-/** Staff only get in-app messages and email; there is no staff phone app to push to. */
-export const STAFF_CHANNELS = ['IN_APP', 'EMAIL'] as const;
-const channels = z.array(z.enum(STAFF_CHANNELS));
+/** Dashboard users receive notifications in the app or by email. */
+export const USER_CHANNELS = ['IN_APP', 'EMAIL'] as const;
+const channels = z.array(z.enum(USER_CHANNELS));
 
 export const preferencesSchema = z.object({
   /** Where new invoices start. Null follows the business currency in Settings. */

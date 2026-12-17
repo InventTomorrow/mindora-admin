@@ -5,7 +5,7 @@ import { useDeferredValue, useMemo } from 'react';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { ListEmpty } from '@/components/list-empty';
-import { useCan } from '@/features/auth/components/staff-provider';
+import { useCan } from '@/features/auth/components/user-provider';
 import { categoryQueries } from '@/features/categories/api/queries';
 import { useDataTable } from '@/hooks/use-data-table';
 import { useListFilters } from '@/hooks/use-list-filters';
@@ -67,7 +67,7 @@ export function BookTable() {
           <ListEmpty
             icon='book'
             title='No books yet'
-            description='Upload a book and the AI drafts its summary, cards, flashcards and quiz.'
+            description='Upload a PDF, EPUB or text file to start a private draft.'
             action={
               canManage && (
                 <div className='flex flex-wrap justify-center gap-2'>

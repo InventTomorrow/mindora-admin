@@ -160,7 +160,7 @@ describe('uploading books', () => {
     wait(GENERATION_MS);
     await list(editor);
     const note = getDb().notifications.findLast(({ href }) => href?.includes(book!.id));
-    expect(note).toMatchObject({ staffId: 'staff_editor', topic: 'BOOKS' });
+    expect(note).toMatchObject({ userId: 'user_editor', topic: 'BOOKS' });
 
     const admin = await signIn('SUPER_ADMIN');
     expect(await list(admin)).toEqual([]);
@@ -204,7 +204,7 @@ describe('approving what was written', () => {
       value: { ...value, audience: 'Everyone' },
       revision
     });
-    expect(saved.body).toMatchObject({ approval: null, writtenBy: 'STAFF' });
+    expect(saved.body).toMatchObject({ approval: null, writtenBy: 'USER' });
   });
 
   it('approves only what was looked at, and only when it’s finished', async () => {

@@ -39,7 +39,7 @@ import { InvoiceMenu } from './invoice-menu';
 
 type OpenDialog = 'payment' | 'send' | 'cancel' | null;
 
-/** What staff can do with an invoice. Once it's paid, only downloading it is left. */
+/** What users can do with an invoice. Once it's paid, only downloading it is left. */
 export function InvoiceActions({ invoice }: { invoice: Invoice }) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const close = () => setDialog(null);
@@ -296,7 +296,7 @@ function CancelForm({ invoice, onDone }: { invoice: Invoice; onDone: () => void 
           <field.TextareaField
             label='Reason'
             required
-            description='Only staff can see it.'
+            description='Only dashboard users can see it.'
             rows={3}
           />
         )}

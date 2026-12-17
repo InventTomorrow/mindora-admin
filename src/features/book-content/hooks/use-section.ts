@@ -27,7 +27,12 @@ export function useSaveSection<S extends SectionName>(bookId: string, section: S
         : undefined,
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: contentQueries.overview(bookId).queryKey });
-      void queryClient.invalidateQueries({ queryKey: bookQueries.all() });
+      // Section saves only change the timestamp and editor on the book detail.
+      void queryClient.invalidateQueries({ queryKey: [...bookQueries.all(), 'list'] });
+      void queryClient.invalidateQueries({
+        queryKey: bookQueries.detail(bookId).queryKey,
+        refetchType: 'none'
+      });
     }
   });
 }

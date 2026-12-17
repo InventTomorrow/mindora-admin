@@ -90,7 +90,9 @@ function SubscriptionForm({
     ...subscriptionMutations.create(),
     onSuccess: (saved) => {
       toast.success(
-        `${saved.user.name} is on ${saved.plan.name}. First invoice on ${formatDay(saved.periodEnd)}.`
+        saved.periodEnd
+          ? `${saved.user.name} is on ${saved.plan.name}. First invoice on ${formatDay(saved.periodEnd)}.`
+          : `${saved.user.name} is on ${saved.plan.name}.`
       );
       onDone();
     },
