@@ -1,4 +1,4 @@
-import type { AuthorRecord, BookRecord, NotificationRecord, StaffRecord } from './db';
+import type { AuthorRecord, BookRecord, NotificationRecord, AdminUserRecord } from './db';
 
 /** Sample data for the mock backend. Categories come from PRD section 5. */
 export const SEED_TAXONOMY = [
@@ -61,44 +61,44 @@ export const SEED_TAGS = [
 ];
 
 /** Invented people on a reserved domain. */
-export const SEED_STAFF: Omit<StaffRecord, 'lastActiveAt'>[] = [
+export const SEED_ADMIN_USERS: Omit<AdminUserRecord, 'lastActiveAt'>[] = [
   {
-    id: 'staff_admin',
+    id: 'user_admin',
     name: 'Sana Malik',
     email: 'sana@example.com',
     role: 'SUPER_ADMIN',
     status: 'ACTIVE'
   },
   {
-    id: 'staff_editor',
+    id: 'user_editor',
     name: 'Omar Reyes',
     email: 'omar@example.com',
     role: 'CONTENT_EDITOR',
     status: 'ACTIVE'
   },
   {
-    id: 'staff_designer',
+    id: 'user_designer',
     name: 'Lena Fischer',
     email: 'lena@example.com',
     role: 'DESIGNER',
     status: 'ACTIVE'
   },
   {
-    id: 'staff_editor_2',
+    id: 'user_editor_2',
     name: 'Priya Nair',
     email: 'priya@example.com',
     role: 'CONTENT_EDITOR',
     status: 'ACTIVE'
   },
   {
-    id: 'staff_editor_3',
+    id: 'user_editor_3',
     name: 'Tom Adeyemi',
     email: 'tom@example.com',
     role: 'CONTENT_EDITOR',
     status: 'DEACTIVATED'
   },
   {
-    id: 'staff_invited',
+    id: 'user_invited',
     name: null,
     email: 'noor@example.com',
     role: 'DESIGNER',
@@ -225,7 +225,7 @@ export const SEED_BOOKS: SeedBook[] = [
     main: 'Business models',
     tags: ['value innovation'],
     status: 'IN_REVIEW',
-    editor: 'staff_editor_2'
+    editor: 'user_editor_2'
   },
   {
     ...READY,
@@ -234,7 +234,7 @@ export const SEED_BOOKS: SeedBook[] = [
     main: 'Cash flow',
     tags: ['unit economics'],
     status: 'GENERATING',
-    editor: 'staff_editor_2'
+    editor: 'user_editor_2'
   },
   {
     title: 'Building a StoryBrand',
@@ -250,7 +250,7 @@ export const SEED_BOOKS: SeedBook[] = [
     main: 'Acquisition',
     tags: ['lean experiments'],
     hasEvidence: true,
-    editor: 'staff_editor_2'
+    editor: 'user_editor_2'
   },
   {
     title: 'Traction',
@@ -275,7 +275,7 @@ export const SEED_BOOKS: SeedBook[] = [
     main: 'Teams',
     also: ['Culture'],
     tags: ['feedback'],
-    editor: 'staff_editor_2'
+    editor: 'user_editor_2'
   },
   {
     title: 'The Hard Thing About Hard Things',
@@ -340,12 +340,12 @@ export const SEED_BOOKS: SeedBook[] = [
   }
 ];
 
-/** What staff already heard about before this session. Billing adds its own as it runs. */
+/** What users already heard about before this session. Billing adds its own as it runs. */
 export const SEED_NOTIFICATIONS: (Omit<NotificationRecord, 'id' | 'createdAt'> & {
   hours: number;
 })[] = [
   {
-    staffId: 'staff_admin',
+    userId: 'user_admin',
     topic: 'BILLING',
     title: 'INV-0001 was paid',
     body: 'Ines Moreau paid $250.00 online',
@@ -354,7 +354,7 @@ export const SEED_NOTIFICATIONS: (Omit<NotificationRecord, 'id' | 'createdAt'> &
     hours: 40 * 24
   },
   {
-    staffId: 'staff_admin',
+    userId: 'user_admin',
     topic: 'TEAM',
     title: 'Priya Nair joined the team',
     body: 'They accepted their invite and can sign in.',
@@ -363,7 +363,7 @@ export const SEED_NOTIFICATIONS: (Omit<NotificationRecord, 'id' | 'createdAt'> &
     hours: 75
   },
   {
-    staffId: 'staff_editor',
+    userId: 'user_editor',
     topic: 'BOOKS',
     title: 'Zero to One was assigned to you',
     body: 'Sana Malik asked you to work on this book.',
@@ -372,7 +372,7 @@ export const SEED_NOTIFICATIONS: (Omit<NotificationRecord, 'id' | 'createdAt'> &
     hours: 50
   },
   {
-    staffId: 'staff_editor',
+    userId: 'user_editor',
     topic: 'BOOKS',
     title: 'Atomic Habits was assigned to you',
     body: 'Sana Malik asked you to work on this book.',

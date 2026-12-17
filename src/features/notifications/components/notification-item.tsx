@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 import { useMarkRead } from '../hooks/use-mark-read';
 import { useRemoveNotification } from '../hooks/use-remove-notification';
-import type { StaffNotification } from '../api/types';
+import type { UserNotification } from '../api/types';
 import { TOPICS } from '../constants/topics';
 
 /** Opens what it's about and marks itself as read, or is marked as read without opening. */
@@ -17,7 +17,7 @@ export function NotificationItem({
   canRemove = false,
   onOpen
 }: {
-  notification: StaffNotification;
+  notification: UserNotification;
   canRemove?: boolean;
   onOpen?: () => void;
 }) {

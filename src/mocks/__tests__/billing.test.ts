@@ -101,18 +101,18 @@ describe('automatic invoices', () => {
     expect(getDb().invoices[0].deliveries.map((d) => d.channel)).toEqual(channels);
   });
 
-  it('tells staff once when an invoice becomes overdue', () => {
+  it('tells dashboard users once when an invoice becomes overdue', () => {
     only({});
     setDay('2026-03-15');
     runBilling();
     runBilling();
     const overdue = getDb().notifications.filter((n) => n.title.includes('overdue'));
     expect(overdue).toHaveLength(1);
-    expect(overdue[0].staffId).toBe('staff_admin');
+    expect(overdue[0].userId).toBe('user_admin');
   });
 });
 
-describe('invoices made by staff', () => {
+describe('invoices made by dashboard users', () => {
   const input = (notify: NotifyChoice, change: object = {}) => ({
     userId: 'user_10',
     currency: 'USD',
@@ -128,7 +128,7 @@ describe('invoices made by staff', () => {
   });
   const silently: NotifyChoice = { mode: 'NONE', channels: [] };
 
-  it('starts unpaid and goes out the way staff chose', async () => {
+  it('starts unpaid and goes out the way the dashboard user chose', async () => {
     const admin = await signIn('SUPER_ADMIN');
     const create = (notify: NotifyChoice) =>
       admin<Invoice>('POST', '/admin/invoices', input(notify));
@@ -235,7 +235,7 @@ it.each([
   }
 });
 
-describe('staff notifications', () => {
+describe('user notifications', () => {
   it('belong to one person and follow their preferences', async () => {
     const admin = await signIn('SUPER_ADMIN');
     const editor = await signIn('CONTENT_EDITOR');

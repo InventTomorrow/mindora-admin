@@ -69,7 +69,12 @@ function UserForm({ user, onDone }: { user?: User; onDone: () => void }) {
     },
     onSuccess: (saved) => {
       queryClient.setQueryData(userQueries.detail(saved.id).queryKey, saved);
-      if (!user) {
+      if (saved.emailSent === false) {
+        toast.warning(
+          'Account saved. Email delivery failed. Send a new link from the user’s page.'
+        );
+        if (!user) router.push(`/dashboard/users/${saved.id}`);
+      } else if (!user) {
         toast.success(`${saved.name} added. We emailed them a link to choose a password.`);
         router.push(`/dashboard/users/${saved.id}`);
       } else if (saved.email === user.email) {

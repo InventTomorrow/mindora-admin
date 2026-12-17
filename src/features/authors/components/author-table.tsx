@@ -5,7 +5,7 @@ import { useDeferredValue } from 'react';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { ListEmpty } from '@/components/list-empty';
-import { useCan } from '@/features/auth/components/staff-provider';
+import { useCan } from '@/features/auth/components/user-provider';
 import { useDataTable } from '@/hooks/use-data-table';
 import { useListFilters } from '@/hooks/use-list-filters';
 import { DEFAULT_PAGE_SIZE } from '@/lib/searchparams';

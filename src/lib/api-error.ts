@@ -13,6 +13,7 @@ export type ApiErrorBody = {
  * server's insides, so people see the screen's own fallback instead.
  */
 export const APP_ERRORS = {
+  DELIVERY_UNAVAILABLE: { statusCode: 503, message: 'Email delivery is unavailable.' },
   NETWORK: { statusCode: 0, message: 'Can’t reach the server. Check your connection.' },
   TIMEOUT: {
     statusCode: 504,

@@ -1,7 +1,7 @@
 import type { ZodType } from 'zod';
 import type { Paginated } from '@/lib/api-types';
 import type { Permission } from '@/lib/permissions';
-import type { StaffRecord } from './db';
+import type { AdminUserRecord } from './db';
 
 export class MockHttpError extends Error {
   readonly status: number;
@@ -21,7 +21,7 @@ export type MockContext = {
   query: URLSearchParams;
   body: unknown;
   token: string | undefined;
-  staff: StaffRecord;
+  user: AdminUserRecord;
 };
 
 export type MockRoute = {
@@ -29,7 +29,7 @@ export type MockRoute = {
   /** `/admin/books/:id` style. Put fixed paths before ones with parameters. */
   path: string;
   permission?: Permission;
-  /** Reachable without a session. `ctx.staff` is not set. */
+  /** Reachable without a session. `ctx.user` is not set. */
   isPublic?: boolean;
   /** Returns the response body. Nothing returned means 204. */
   handle: (ctx: MockContext) => unknown;

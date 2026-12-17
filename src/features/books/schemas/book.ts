@@ -30,6 +30,10 @@ const optionalId = z
   .transform((value) => value || null);
 
 const identity = {
+  coverUrl: z
+    .url({ protocol: /^https?$/ })
+    .max(2048)
+    .nullish(),
   title: z.string().trim().min(1, 'Enter the book’s title').max(200, 'Use 200 characters or fewer'),
   authorIds: z
     .array(z.string())

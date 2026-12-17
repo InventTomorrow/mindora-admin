@@ -1,13 +1,13 @@
 import * as z from 'zod';
-import type { NotificationsResponse, StaffNotification } from '@/features/notifications/api/types';
+import type { NotificationsResponse, UserNotification } from '@/features/notifications/api/types';
 import { getDb, type NotificationRecord } from '../db';
 import { notFound, paginate, parseBody, type MockRoute } from '../http';
 
-const mine = (staffId: string) => getDb().notifications.filter((n) => n.staffId === staffId);
+const mine = (userId: string) => getDb().notifications.filter((n) => n.userId === userId);
 
-const countUnread = (staffId: string) => mine(staffId).filter((n) => !n.isRead).length;
+const countUnread = (userId: string) => mine(userId).filter((n) => !n.isRead).length;
 
-const toNotification = ({ staffId: _, ...notification }: NotificationRecord): StaffNotification =>
+const toNotification = ({ userId: _, ...notification }: NotificationRecord): UserNotification =>
   notification;
 
 /** No `ids` means every unread one. */
@@ -17,38 +17,38 @@ export const notificationRoutes: MockRoute[] = [
   {
     method: 'GET',
     path: '/admin/notifications',
-    handle: ({ query, staff }): NotificationsResponse => {
+    handle: ({ query, user }): NotificationsResponse => {
       const onlyUnread = query.get('unread') === 'true';
-      const newestFirst = mine(staff.id)
+      const newestFirst = mine(user.id)
         .filter((n) => !onlyUnread || !n.isRead)
         .toReversed()
         .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
         .map(toNotification);
-      return { ...paginate(newestFirst, query), unreadCount: countUnread(staff.id) };
+      return { ...paginate(newestFirst, query), unreadCount: countUnread(user.id) };
     }
   },
   {
     method: 'GET',
     path: '/admin/notifications/unread-count',
-    handle: ({ staff }) => ({ count: countUnread(staff.id) })
+    handle: ({ user }) => ({ count: countUnread(user.id) })
   },
   {
     method: 'POST',
     path: '/admin/notifications/read',
-    handle: ({ body, staff }) => {
+    handle: ({ body, user }) => {
       const { ids } = parseBody(readSchema, body);
-      for (const notification of mine(staff.id)) {
+      for (const notification of mine(user.id)) {
         if (!ids || ids.includes(notification.id)) notification.isRead = true;
       }
-      return { count: countUnread(staff.id) };
+      return { count: countUnread(user.id) };
     }
   },
   {
     method: 'DELETE',
     path: '/admin/notifications/:id',
-    handle: ({ params, staff }) => {
+    handle: ({ params, user }) => {
       const db = getDb();
-      const notification = mine(staff.id).find((n) => n.id === params.id);
+      const notification = mine(user.id).find((n) => n.id === params.id);
       if (!notification) throw notFound('notification');
       db.notifications = db.notifications.filter((n) => n !== notification);
     }

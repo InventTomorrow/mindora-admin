@@ -19,7 +19,7 @@ export async function startSession(request: Request, path: string, schema: ZodTy
   const { status, body } = await requestBackend({ method: 'POST', path, body: input.data });
   if (status >= 400) return NextResponse.json(body, { status });
 
-  const { token, expiresAt, staff } = body as SessionResponse;
+  const { token, expiresAt, user } = body as SessionResponse;
   await setSessionCookie(token, expiresAt);
-  return NextResponse.json(staff);
+  return NextResponse.json(user);
 }

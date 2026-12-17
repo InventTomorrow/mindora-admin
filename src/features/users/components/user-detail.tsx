@@ -108,9 +108,14 @@ function SubscriptionFacts({ subscription }: { subscription: Subscription | null
   return (
     <FactList
       facts={[
-        ['Plan', `${plan.name}, ${formatMoney(price, currency)} ${INTERVAL_LABELS[interval]}`],
+        [
+          'Plan',
+          price == null || !currency || !interval
+            ? plan.name
+            : `${plan.name}, ${formatMoney(price, currency)} ${INTERVAL_LABELS[interval]}`
+        ],
         ['Status', <StatusLabel key='status' {...SUBSCRIPTION_STATUS[status]} />],
-        ['Since', formatDay(startedOn)],
+        ['Since', startedOn ? formatDay(startedOn) : 'Not reported'],
         ['Billed by', BILLER_LABELS[biller]],
         ['When the period ends', describePeriodEnd(subscription)]
       ]}

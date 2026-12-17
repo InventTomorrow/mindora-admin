@@ -20,7 +20,7 @@ import {
 import { getErrorMessage } from '@/lib/api-error';
 import { focusFirstError } from '@/lib/focus-first-error';
 import { useAppForm } from '@/lib/form';
-import type { StaffRole } from '@/lib/permissions';
+import type { UserRole } from '@/lib/permissions';
 import { teamMutations, teamQueries } from '../api/queries';
 import { ROLE_CARDS } from '../constants/options';
 import { inviteSchema } from '../schemas/team';
@@ -41,20 +41,56 @@ export function InviteSheet() {
 
 function InviteForm({ onDone }: { onDone: () => void }) {
   const queryClient = useQueryClient();
+  const [inviteUrl, setInviteUrl] = useState('');
   const mutation = useMutation({
     ...teamMutations.invite(),
-    onSuccess: ({ email }) => {
+    onSuccess: ({ email, invitePath }) => {
+      if (invitePath) {
+        setInviteUrl(new URL(invitePath, window.location.origin).href);
+        return;
+      }
       toast.success(`Invite sent to ${email}`);
       onDone();
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: teamQueries.all() })
   });
   const form = useAppForm({
-    defaultValues: { email: '', role: 'CONTENT_EDITOR' as StaffRole },
+    defaultValues: { email: '', role: 'CONTENT_EDITOR' as UserRole },
     validators: { onSubmit: inviteSchema },
     onSubmitInvalid: focusFirstError,
     onSubmit: ({ value }) => mutation.mutateAsync(inviteSchema.parse(value)).catch(() => undefined)
   });
+
+  if (inviteUrl) {
+    async function copyInvite() {
+      try {
+        await navigator.clipboard.writeText(inviteUrl);
+        toast.success('Invite link copied');
+      } catch {
+        toast.error('Select the link above and copy it manually.');
+      }
+    }
+    return (
+      <>
+        <SheetHeader>
+          <SheetTitle>Share the invitation</SheetTitle>
+          <SheetDescription>
+            Email delivery is unavailable. Copy this private link before closing and send it to the
+            invited person.
+          </SheetDescription>
+        </SheetHeader>
+        <div className='px-4'>
+          <a className='text-sm break-all underline' href={inviteUrl}>
+            {inviteUrl}
+          </a>
+        </div>
+        <SheetFooter>
+          <Button onClick={copyInvite}>Copy invite link</Button>
+          <SheetClose render={<Button variant='outline' />}>Done</SheetClose>
+        </SheetFooter>
+      </>
+    );
+  }
 
   return (
     <form
@@ -68,7 +104,8 @@ function InviteForm({ onDone }: { onDone: () => void }) {
       <SheetHeader>
         <SheetTitle>Invite someone</SheetTitle>
         <SheetDescription>
-          They’ll get an email with a link to set up their account.
+          We’ll send an invitation to sign in or set a password. If email delivery is unavailable,
+          you can copy the link here.
         </SheetDescription>
       </SheetHeader>
       <FieldGroup className='flex-1 overflow-y-auto p-4'>
@@ -83,7 +120,12 @@ function InviteForm({ onDone }: { onDone: () => void }) {
         <form.AppField
           name='email'
           children={(field) => (
-            <field.TextField label='Work email' type='email' autoComplete='off' />
+            <field.TextField
+              label='Work email'
+              type='email'
+              placeholder='you@company.com'
+              autoComplete='off'
+            />
           )}
         />
         <form.AppField

@@ -37,7 +37,7 @@ export function EmailUnverified({ user }: { user: User }) {
       <Icons.warning />
       <AlertTitle>Email not verified</AlertTitle>
       <AlertDescription>
-        <p>{user.name} hasn’t opened the link we sent to this address yet.</p>
+        <p>{user.name} hasn’t verified this address yet.</p>
         <div className='mt-2 flex flex-wrap gap-2'>
           <LoadingButton
             variant='outline'

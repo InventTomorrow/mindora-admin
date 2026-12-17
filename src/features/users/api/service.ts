@@ -2,8 +2,8 @@ import { apiClient, toSearchParams } from '@/lib/api-client';
 import type { SuspensionInput, UserInput, UserUpdateInput } from '../schemas/user';
 import type { UserDetail, UserFilters, UsersResponse } from './types';
 
-export const getUsers = (filters: UserFilters) =>
-  apiClient<UsersResponse>(`/admin/users?${toSearchParams(filters)}`);
+export const getUsers = (filters: UserFilters, signal?: AbortSignal) =>
+  apiClient<UsersResponse>(`/admin/users?${toSearchParams(filters)}`, { signal });
 export const getUser = (id: string) => apiClient<UserDetail>(`/admin/users/${id}`);
 
 export const createUser = (input: UserInput) =>

@@ -111,7 +111,7 @@ export function createBilling(): Pick<
     period: null,
     cancelReason: null,
     subscriptionId: null,
-    createdBy: { id: 'staff_admin', name: 'Sana Malik' }
+    createdBy: { id: 'user_admin', name: 'Sana Malik' }
   } as const;
   const sent = (days: number) => [
     { channel: 'IN_APP', kind: 'INVOICE', status: 'SENT', at: isoDaysAgo(days) } as const,

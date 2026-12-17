@@ -1,68 +1,128 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
+import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { FieldGroup } from '@/components/ui/field';
-import { HOME_PATH } from '@/config/nav-config';
-import { getErrorMessage } from '@/lib/api-error';
+import { getErrorMessage, hasErrorCode } from '@/lib/api-error';
 import { focusFirstError } from '@/lib/focus-first-error';
 import { useAppForm } from '@/lib/form';
-import { acceptInvite } from '../api/service';
-import { acceptInviteSchema, MIN_PASSWORD_LENGTH } from '../schemas/auth';
+import { authMutations } from '../api/queries';
+import { inviteSetupSchema, inviteSignInSchema } from '../schemas/auth';
+import { NewPasswordFields } from './new-password-fields';
+import { DashboardRedirect } from './dashboard-redirect';
 
-export function AcceptInviteForm({ token, email }: { token: string; email: string }) {
-  const mutation = useMutation({
-    mutationFn: acceptInvite,
-    onSuccess: () => window.location.assign(HOME_PATH)
-  });
+interface InviteProps {
+  token: string;
+  email: string;
+}
+
+function InviteError({ error }: { error: Error | null }) {
+  if (!error) return null;
+  const expired = hasErrorCode(error, 'INVITE_NOT_FOUND') || hasErrorCode(error, 'INVITE_INVALID');
+  return (
+    <Alert variant='destructive'>
+      <Icons.alertCircle />
+      <AlertTitle>
+        {expired
+          ? 'This invitation is no longer valid. Ask a Super Admin for a new one.'
+          : getErrorMessage(error, 'Couldn’t join the team. Try again.')}
+      </AlertTitle>
+    </Alert>
+  );
+}
+
+export function InviteSignInForm({ token, email }: InviteProps) {
+  const join = useMutation(authMutations.acceptInvite());
   const form = useAppForm({
-    defaultValues: { token, name: '', password: '' },
-    validators: { onSubmit: acceptInviteSchema },
+    defaultValues: { password: '' },
+    validators: { onSubmit: inviteSignInSchema },
     onSubmitInvalid: focusFirstError,
-    onSubmit: ({ value }) => mutation.mutateAsync(value).catch(() => undefined)
+    onSubmit: ({ value }) =>
+      join.mutateAsync({ token, password: value.password }).catch(() => undefined)
   });
+  if (join.isSuccess) return <DashboardRedirect />;
 
   return (
     <form
       noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
+      onSubmit={(event) => {
+        event.preventDefault();
         void form.handleSubmit();
       }}
     >
       <FieldGroup>
-        {mutation.error && (
-          <Alert variant='destructive'>
-            <Icons.alertCircle />
-            <AlertTitle>
-              {getErrorMessage(mutation.error, 'Couldn’t create your account. Try again.')}
-            </AlertTitle>
-          </Alert>
-        )}
-        {/* Lets password managers save the right username */}
+        <InviteError error={join.error} />
         <input type='hidden' name='username' autoComplete='username' value={email} readOnly />
-        <form.AppField
-          name='name'
-          children={(field) => (
-            <field.TextField label='Full name' autoComplete='name' className='h-10' />
-          )}
-        />
         <form.AppField
           name='password'
           children={(field) => (
             <field.TextField
               label='Password'
               type='password'
-              autoComplete='new-password'
-              description={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+              autoComplete='current-password'
+              placeholder='Enter your Mindora password'
               className='h-10'
             />
           )}
         />
+        <Link
+          href={'/auth/reset-password?invite=' + encodeURIComponent(token)}
+          className='-mt-2 self-end text-sm font-medium underline-offset-4 hover:underline'
+        >
+          Forgot password?
+        </Link>
         <form.AppForm>
-          <form.SubmitButton size='lg' className='h-10 w-full' loadingLabel='Creating your account'>
-            Create account
+          <form.SubmitButton size='lg' className='h-10 w-full' loadingLabel='Joining the team'>
+            Sign in and join
+          </form.SubmitButton>
+        </form.AppForm>
+      </FieldGroup>
+    </form>
+  );
+}
+
+export function InviteSetupForm({ token, email }: InviteProps) {
+  const join = useMutation(authMutations.acceptInvite());
+  const form = useAppForm({
+    defaultValues: { name: '', password: '', confirmation: '' },
+    validators: { onSubmit: inviteSetupSchema },
+    onSubmitInvalid: focusFirstError,
+    onSubmit: ({ value }) =>
+      join.mutateAsync({ token, name: value.name, password: value.password }).catch(() => undefined)
+  });
+  if (join.isSuccess) return <DashboardRedirect />;
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <FieldGroup>
+        <InviteError error={join.error} />
+        <input type='hidden' name='username' autoComplete='username' value={email} readOnly />
+        <form.AppField
+          name='name'
+          children={(field) => (
+            <field.TextField
+              label='Full name'
+              placeholder='Enter your full name'
+              autoComplete='name'
+              className='h-10'
+            />
+          )}
+        />
+        <NewPasswordFields
+          form={form}
+          fields={{ password: 'password', confirmation: 'confirmation' }}
+        />
+        <form.AppForm>
+          <form.SubmitButton size='lg' className='h-10 w-full' loadingLabel='Joining the team'>
+            Set password and join
           </form.SubmitButton>
         </form.AppForm>
       </FieldGroup>

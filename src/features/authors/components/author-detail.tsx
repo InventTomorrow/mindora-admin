@@ -13,7 +13,7 @@ import { StatusLabel } from '@/components/status-label';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { leavePage, useUnsavedChanges } from '@/components/unsaved-changes/store';
-import { useCan } from '@/features/auth/components/staff-provider';
+import { useCan } from '@/features/auth/components/user-provider';
 import { BookCover } from '@/features/books/components/book-cover';
 import { BOOK_STATUS } from '@/features/books/constants/options';
 import { useBreadcrumbTitle } from '@/hooks/use-breadcrumbs';

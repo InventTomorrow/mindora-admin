@@ -1,32 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
-import { getInvite } from '@/features/auth/api/data';
-import { AcceptInviteForm } from '@/features/auth/components/accept-invite-form';
-import { ApiError } from '@/lib/api-error';
+import { findInvite } from '@/features/auth/api/data';
+import { InviteSetupForm, InviteSignInForm } from '@/features/auth/components/accept-invite-form';
 import { ROLE_LABELS } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 
-export const metadata: Metadata = {
-  title: 'Set up your account',
-  // The address holds the invite token, so it must not be passed on to other sites
-  referrer: 'no-referrer'
-};
-
-async function findInvite(token: string) {
-  if (!token) return null;
-  try {
-    return await getInvite(token);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
-}
+export const metadata: Metadata = { title: 'Join the team', referrer: 'no-referrer' };
 
 export default async function AcceptInvitePage({ searchParams }: PageProps<'/auth/accept-invite'>) {
   const { token } = await searchParams;
-  const inviteToken = typeof token === 'string' ? token : '';
-  const invite = await findInvite(inviteToken);
+  const invite = await findInvite(token);
 
   if (!invite) {
     return (
@@ -34,7 +18,8 @@ export default async function AcceptInvitePage({ searchParams }: PageProps<'/aut
         <div className='flex flex-col gap-1.5'>
           <h1 className='text-2xl font-semibold tracking-tight'>This invite no longer works</h1>
           <p className='text-muted-foreground'>
-            It has expired or was already used. Ask a Super Admin to send you a new one.
+            It may have expired or already been used. Sign in if you’ve joined, or ask a Super Admin
+            for a new invitation.
           </p>
         </div>
         <Link href='/auth/sign-in' className={cn(buttonVariants({ variant: 'outline' }))}>
@@ -44,16 +29,24 @@ export default async function AcceptInvitePage({ searchParams }: PageProps<'/aut
     );
   }
 
+  const { email, role, existingReader } = invite;
   return (
     <div className='flex flex-col gap-6'>
       <div className='flex flex-col gap-1.5'>
-        <h1 className='text-2xl font-semibold tracking-tight'>Set up your account</h1>
-        <p className='text-muted-foreground'>
-          You’re joining as <strong className='text-foreground'>{ROLE_LABELS[invite.role]}</strong>{' '}
-          with {invite.email}.
+        <h1 className='text-2xl font-semibold tracking-tight'>
+          {existingReader ? 'Sign in to join the team' : 'Set up your account'}
+        </h1>
+        <p className='text-muted-foreground text-pretty wrap-anywhere'>
+          You’ve been invited to join Mindora Admin as a {ROLE_LABELS[role]} using{' '}
+          <strong className='text-foreground font-medium'>{email}</strong>.
+          {existingReader && ' Use your current Mindora password.'}
         </p>
       </div>
-      <AcceptInviteForm token={inviteToken} email={invite.email} />
+      {existingReader ? (
+        <InviteSignInForm key={invite.token} token={invite.token} email={email} />
+      ) : (
+        <InviteSetupForm key={invite.token} token={invite.token} email={email} />
+      )}
     </div>
   );
 }

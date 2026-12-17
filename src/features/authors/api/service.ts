@@ -3,8 +3,8 @@ import type { NamedRef } from '@/lib/api-types';
 import type { AuthorInput } from '../schemas/author';
 import type { AuthorDetail, AuthorFilters, AuthorsResponse } from './types';
 
-export const getAuthors = (filters: AuthorFilters) =>
-  apiClient<AuthorsResponse>(`/admin/authors?${toSearchParams(filters)}`);
+export const getAuthors = (filters: AuthorFilters, signal?: AbortSignal) =>
+  apiClient<AuthorsResponse>(`/admin/authors?${toSearchParams(filters)}`, { signal });
 export const getAuthor = (id: string) => apiClient<AuthorDetail>(`/admin/authors/${id}`);
 export const getAuthorOptions = () => apiClient<NamedRef[]>('/admin/authors/options');
 

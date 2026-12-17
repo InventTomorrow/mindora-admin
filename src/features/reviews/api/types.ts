@@ -9,7 +9,7 @@ export type Review = {
   rating: number;
   text: string;
   status: ReviewStatus;
-  /** Why staff hid it. Only staff see this. */
+  /** Why a dashboard user hid it. Only dashboard users see this. */
   hiddenReason: string | null;
   createdAt: string;
   user: NamedRef;

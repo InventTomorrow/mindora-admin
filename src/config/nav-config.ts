@@ -1,13 +1,16 @@
 import type { NavGroup } from '@/types';
 
-/** Where people land. Becomes the dashboard once that screen exists. */
-export const HOME_PATH = '/dashboard/books';
+export const HOME_PATH = '/dashboard/overview';
 
 /**
  * Navigation for the sidebar and the Cmd+K menu, grouped as in the PRD. Add a screen here only
  * when it works. `permission` hides an item from roles that can't open it.
  */
 export const navGroups: NavGroup[] = [
+  {
+    label: 'Workspace',
+    items: [{ title: 'Dashboard', url: HOME_PATH, icon: 'dashboard', shortcut: ['g', 'd'] }]
+  },
   {
     label: 'Content management',
     items: [

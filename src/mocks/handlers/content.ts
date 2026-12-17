@@ -12,7 +12,7 @@ import { countProblemCards } from '@/features/experiences/utils/release';
 import { can } from '@/lib/permissions';
 import { getDb, type BookContentRecord, type BookRecord, type SectionRecord } from '../db';
 import { MockHttpError, notFound, parseBody, type MockRoute } from '../http';
-import { findBook, toStaffRef } from './books';
+import { findBook, toUserRef } from './books';
 
 const EMPTY: SectionValues = {
   'visual-summary': { theme: DEFAULT_THEME, cards: [] },
@@ -36,11 +36,11 @@ const toSection = (name: SectionName, record?: SectionRecord): ContentSection<Se
   value: record?.value ?? EMPTY[name],
   revision: record?.revision ?? 0,
   updatedAt: record?.updatedAt ?? null,
-  updatedBy: toStaffRef(record?.updatedById ?? null),
+  updatedBy: toUserRef(record?.updatedById ?? null),
   writtenBy: record?.writtenBy ?? null,
   isPlaceholder: record?.isPlaceholder ?? false,
   approval: record?.approval
-    ? { at: record.approval.at, by: toStaffRef(record.approval.byId) }
+    ? { at: record.approval.at, by: toUserRef(record.approval.byId) }
     : null
 });
 
@@ -125,10 +125,10 @@ export const contentRoutes: MockRoute[] = [
     method: 'PUT',
     path: '/admin/books/:id/content/:section',
     permission: 'visuals.design',
-    handle: ({ params, body, staff }) => {
+    handle: ({ params, body, user }) => {
       const book = findBook(params.id);
       const name = findSection(params.section);
-      const canWrite = can(staff.role, 'books.manage');
+      const canWrite = can(user.role, 'books.manage');
       if (!canWrite && name !== 'visual-summary') {
         throw new MockHttpError(403, 'PERMISSION_DENIED', 'Your role can’t do this');
       }
@@ -148,8 +148,8 @@ export const contentRoutes: MockRoute[] = [
         value,
         revision: current.revision + 1,
         updatedAt,
-        updatedById: staff.id,
-        writtenBy: 'STAFF',
+        updatedById: user.id,
+        writtenBy: 'USER',
         isPlaceholder: false,
         approval: null
       } as SectionRecord;
@@ -157,7 +157,7 @@ export const contentRoutes: MockRoute[] = [
       getDb().content.set(book.id, next);
       updateBookStatus(book, next);
       // Not the book's revision: its details form saves separately
-      Object.assign(book, { updatedAt, updatedById: staff.id });
+      Object.assign(book, { updatedAt, updatedById: user.id });
       return toSection(name, record);
     }
   },
@@ -165,7 +165,7 @@ export const contentRoutes: MockRoute[] = [
     method: 'POST',
     path: '/admin/books/:id/content/:section/approve',
     permission: 'content.approve',
-    handle: ({ params, body, staff }) => {
+    handle: ({ params, body, user }) => {
       const book = findBook(params.id);
       const name = findSection(params.section);
       const { revision } = parseBody(z.object({ revision: z.int() }), body);
@@ -184,7 +184,7 @@ export const contentRoutes: MockRoute[] = [
           'Finish the cards that still need something, then approve'
         );
       }
-      record.approval = { at: new Date().toISOString(), byId: staff.id };
+      record.approval = { at: new Date().toISOString(), byId: user.id };
       updateBookStatus(book, content);
       return toSection(name, record);
     }

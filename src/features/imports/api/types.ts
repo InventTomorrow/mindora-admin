@@ -1,3 +1,4 @@
+import type { UploadTarget } from '@/lib/send-file';
 import type { NamedRef } from '@/lib/api-types';
 
 /** What the AI does with a book, in order. Each part of the book appears when its stage is done. */
@@ -31,5 +32,5 @@ export type ImportsResponse = { items: BookImport[] };
 /** Where the browser sends the file. A signed storage address, so the file skips our server. */
 export type StartedImport = {
   import: BookImport;
-  upload: { url: string; headers: Record<string, string> };
+  upload: UploadTarget;
 };

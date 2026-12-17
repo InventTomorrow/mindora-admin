@@ -32,7 +32,7 @@ import {
   newId,
   type InvoiceRecord,
   type PlanRecord,
-  type StaffRecord,
+  type AdminUserRecord,
   type SubscriptionRecord
 } from '../db';
 import {
@@ -45,11 +45,11 @@ import {
   type MockRoute
 } from '../http';
 import { sampleRates } from '../exchange-rates';
-import { notifyStaff } from '../notify-staff';
+import { notifyUsers } from '../notify-users';
 
 const permission = 'billing.manage' as const;
 
-const staffRef = ({ id, name, email }: StaffRecord) => ({ id, name: name ?? email });
+const userRef = ({ id, name, email }: AdminUserRecord) => ({ id, name: name ?? email });
 
 function assertPlanNameIsFree(name: string, exceptId?: string) {
   const isTaken = getDb().plans.some(
@@ -223,7 +223,7 @@ const invoiceRoutes: MockRoute[] = [
     method: 'POST',
     path: '/admin/invoices',
     permission,
-    handle: ({ body, staff }) => {
+    handle: ({ body, user: adminUser }) => {
       const { notify, plan, lines, ...input } = parseBody(invoiceInputSchema, body);
       const db = getDb();
       if (!db.users.some((user) => user.id === input.userId)) {
@@ -242,7 +242,7 @@ const invoiceRoutes: MockRoute[] = [
         payment: null,
         cancelReason: null,
         deliveries: [],
-        createdBy: staffRef(staff),
+        createdBy: userRef(adminUser),
         subscriptionId: null,
         overdueReported: false
       };
@@ -307,7 +307,7 @@ const invoiceRoutes: MockRoute[] = [
     method: 'POST',
     path: '/admin/invoices/:id/payment',
     permission,
-    handle: ({ params, body, staff }) => {
+    handle: ({ params, body, user: adminUser }) => {
       const invoice = findInvoice(params.id);
       const payment = parseBody(paymentInputSchema, body);
       assertUnpaid(invoice);
@@ -315,16 +315,16 @@ const invoiceRoutes: MockRoute[] = [
         throw new MockHttpError(422, 'PAID_IN_FUTURE', 'A payment can’t be in the future');
       }
       invoice.status = 'PAID';
-      invoice.payment = { ...payment, recordedBy: staffRef(staff) };
+      invoice.payment = { ...payment, recordedBy: userRef(adminUser) };
       const saved = toInvoice(invoice);
-      notifyStaff(
+      notifyUsers(
         {
           topic: 'BILLING',
           title: `${invoice.number} was paid`,
-          body: `Recorded by ${staffRef(staff).name} for ${saved.user.name}`,
+          body: `Recorded by ${userRef(adminUser).name} for ${saved.user.name}`,
           href: `/dashboard/invoices/${invoice.id}`
         },
-        { except: staff.id }
+        { except: adminUser.id }
       );
       return saved;
     }
@@ -373,7 +373,7 @@ const subscriptionRoutes: MockRoute[] = [
         );
       const fields = {
         name: (subscription: Subscription) => subscription.user.name,
-        periodEnd: (subscription: Subscription) => subscription.periodEnd
+        periodEnd: (subscription: Subscription) => subscription.periodEnd ?? ''
       };
       return paginate(sortBy(matches, query, fields, 'periodEnd.asc'), query);
     }

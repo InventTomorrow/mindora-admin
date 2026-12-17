@@ -13,13 +13,13 @@ import { cn } from '@/lib/utils';
 
 const dashboardLink = (
   <Link href={HOME_PATH} className={cn(buttonVariants())}>
-    Go to books
+    Go to dashboard
   </Link>
 );
 
 export function NotFoundState({
   title = 'Page not found',
-  description = 'The page you’re looking for doesn’t exist or has moved. Check the address, or go to your books.',
+  description = 'The page you’re looking for doesn’t exist or has moved. Check the address, or go to the dashboard.',
   className
 }: {
   title?: string;
@@ -69,7 +69,7 @@ export function ErrorState({
             </Button>
           )}
           <Link href={HOME_PATH} className={cn(buttonVariants({ variant: 'outline' }))}>
-            Go to books
+            Go to dashboard
           </Link>
         </>
       }
