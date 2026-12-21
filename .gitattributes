@@ -1,0 +1,7 @@
+# Keep LF in the working tree on every OS, so oxfmt and the pre-commit hook agree on Windows.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.pdf binary
+*.ttf binary
