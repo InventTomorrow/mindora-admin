@@ -30,8 +30,8 @@
     "@shadcn/react": "^0.3.1",
     "@tabler/icons-react": "^3.52.0",
     "@tailwindcss/postcss": "^4.3.5",
-    "@tanstack/react-form": "^1.33.5",
-    "@tanstack/react-query": "^5.108.2",
+    "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-table": "^9.3.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -47,14 +47,14 @@
     "nuqs": "^2.10.3",
     "postcss": "8.5.30",
     "react": "19.3.0",
-    "react-day-picker": "^10.0.2",
+    "react-day-picker": "^10.0.3",
     "react-dom": "19.3.0",
-    "react-dropzone": "^20.2.1",
+    "react-dropzone": "^20.2.3",
     "react-resizable-panels": "^4.24.1",
     "recharts": "3.10.1",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.7.1",
+    "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
@@ -65,7 +65,7 @@
     "@shadcn/lint": "^0.2.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.14",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
@@ -83,7 +83,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "postcss": "8.5.30",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   },
   "lint-staged": {
     "!(scripts)/**/*.{js,jsx,tsx,ts,css,less,scss,sass}": [
