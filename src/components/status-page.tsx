@@ -20,6 +20,7 @@ export function StatusPage({
   description,
   actions,
   footer,
+  pageHeading = false,
   className
 }: {
   code?: string;
@@ -28,8 +29,16 @@ export function StatusPage({
   description: React.ReactNode;
   actions?: React.ReactNode;
   footer?: React.ReactNode;
+  /** The title is the page's main heading. Leave off where the page already has one. */
+  pageHeading?: boolean;
   className?: string;
 }) {
+  const heading = (
+    <>
+      {code && <span className='sr-only'>{code}: </span>}
+      {title}
+    </>
+  );
   return (
     <Empty className={cn('gap-6 border-0 p-0', className)}>
       <EmptyHeader className='max-w-md gap-3'>
@@ -48,8 +57,7 @@ export function StatusPage({
           )
         )}
         <EmptyTitle className='text-xl font-semibold'>
-          {code && <span className='sr-only'>{code}: </span>}
-          {title}
+          {pageHeading ? <h1>{heading}</h1> : heading}
         </EmptyTitle>
         <EmptyDescription className='text-sm'>{description}</EmptyDescription>
       </EmptyHeader>

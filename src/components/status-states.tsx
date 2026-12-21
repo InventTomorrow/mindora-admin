@@ -6,6 +6,7 @@ import { Icons } from '@/components/icons';
 import { StatusPage } from '@/components/status-page';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { HOME_PATH } from '@/config/nav-config';
+import { useBreadcrumbTitle } from '@/hooks/use-breadcrumbs';
 import { cn } from '@/lib/utils';
 
 // The copy and actions for each full-page state, shared by the route files
@@ -26,10 +27,13 @@ export function NotFoundState({
   description?: string;
   className?: string;
 }) {
+  // Without this the header trail names an unknown address "Details"
+  useBreadcrumbTitle(title);
   return (
     <StatusPage
       className={className}
       code='404'
+      pageHeading
       title={title}
       description={description}
       actions={
