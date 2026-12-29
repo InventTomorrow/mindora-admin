@@ -24,6 +24,77 @@
 @import './page-loader.css';
 @import './splash.css';
 
+.admin-toaster[data-sonner-toaster][data-sonner-theme] {
+  --border-radius: var(--radius);
+  --normal-bg-hover: var(--muted);
+  --normal-border-hover: var(--ring);
+  --success-bg: color-mix(in srgb, var(--success) 9%, var(--popover));
+  --success-border: color-mix(in srgb, var(--success) 28%, var(--popover));
+  --success-text: var(--success);
+  --error-bg: color-mix(in srgb, var(--destructive) 9%, var(--popover));
+  --error-border: color-mix(in srgb, var(--destructive) 28%, var(--popover));
+  --error-text: var(--destructive);
+  --warning-bg: color-mix(in srgb, var(--warning) 9%, var(--popover));
+  --warning-border: color-mix(in srgb, var(--warning) 28%, var(--popover));
+  --warning-text: var(--warning);
+  --info-bg: color-mix(in srgb, var(--info) 9%, var(--popover));
+  --info-border: color-mix(in srgb, var(--info) 28%, var(--popover));
+  --info-text: var(--info);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.admin-toaster[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  min-height: 3.5rem;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.admin-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true']:has([data-close-button]) {
+  padding-inline-end: 2.75rem;
+}
+
+.admin-toaster[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-title] {
+  font-weight: 600;
+}
+
+.admin-toaster[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-description] {
+  color: var(--popover-foreground);
+  font-size: 0.8125rem;
+}
+
+.admin-toaster[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-icon] {
+  width: 1.875rem;
+  height: 1.875rem;
+  justify-content: center;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+
+.admin-toaster[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-icon] svg {
+  margin: 0;
+}
+
+.admin-toaster[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-close-button] {
+  inset: 0.5rem;
+  inset-inline-start: auto;
+  width: 2rem;
+  height: 2rem;
+  transform: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+}
+
+.admin-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled='true']
+  [data-close-button]:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

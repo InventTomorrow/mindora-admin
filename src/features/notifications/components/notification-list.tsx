@@ -63,7 +63,10 @@ export function NotificationList() {
           }
         />
       ) : (
-        <ul className='divide-y overflow-hidden rounded-lg border' aria-busy={page !== shownPage}>
+        <ul
+          className='divide-y overflow-hidden rounded-xl border'
+          aria-busy={page !== shownPage || unread !== isUnreadOnly}
+        >
           {data.items.map((notification) => (
             <NotificationItem key={notification.id} notification={notification} canRemove />
           ))}

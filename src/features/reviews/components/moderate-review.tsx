@@ -56,6 +56,7 @@ export function ModerateReview({ review }: { review: Review }) {
           <FieldLabel htmlFor={reasonId}>Reason</FieldLabel>
           <Textarea
             id={reasonId}
+            placeholder='What prompted this moderation action?'
             rows={2}
             maxLength={500}
             value={reason}

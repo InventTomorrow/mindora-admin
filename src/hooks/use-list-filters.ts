@@ -7,7 +7,7 @@ import {
   getSortingStateParser,
   serializeColumnFilter
 } from '@/lib/data-table-parsers';
-import type { ColumnFilterItem, ColumnSortItem } from '@/lib/data-table-types';
+import type { ColumnFilterItem, ColumnSortItem, FilterVariant } from '@/lib/data-table-types';
 import { DEFAULT_PAGE_SIZE, toSortParam } from '@/lib/searchparams';
 
 /**
@@ -15,7 +15,10 @@ import { DEFAULT_PAGE_SIZE, toSortParam } from '@/lib/searchparams';
  * multi-select filter columns. nuqs shares parsed values between hooks, so the parsers here have
  * to be the ones useDataTable uses.
  */
-export function useListFilters<const TFacet extends string>(facets: readonly TFacet[]) {
+export function useListFilters<const TFacet extends string>(
+  facets: readonly TFacet[],
+  variants?: Partial<Record<TFacet, FilterVariant>>
+) {
   // One entry per column of a module-level constant: the keys never change between renders
   const parsers = useMemo(
     () => ({
@@ -24,10 +27,10 @@ export function useListFilters<const TFacet extends string>(facets: readonly TFa
       sort: getSortingStateParser().withDefault([]),
       name: getColumnFilterParser('name', 'text'),
       ...(Object.fromEntries(
-        facets.map((id) => [id, getColumnFilterParser(id, 'multiSelect')])
+        facets.map((id) => [id, getColumnFilterParser(id, variants?.[id] ?? 'multiSelect')])
       ) as Record<TFacet, ReturnType<typeof getColumnFilterParser<TFacet>>>)
     }),
-    [facets]
+    [facets, variants]
   );
   const [state] = useQueryStates(parsers);
 

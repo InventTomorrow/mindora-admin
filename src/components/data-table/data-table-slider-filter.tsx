@@ -1,11 +1,12 @@
 'use client';
 
-import { type Column, type RowData, Subscribe } from '@tanstack/react-table';
+import type { Column, RowData } from '@tanstack/react-table';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
 import type { DataTableFeatures } from '@/lib/data-table-features';
 
+import { DataTableFilterControl, type FilterControl } from './data-table-filter-control';
 import { Button } from '@/components/ui/button';
 import { useDirection } from '@/components/ui/direction';
 import { Input } from '@/components/ui/input';
@@ -52,27 +53,29 @@ function parseRangeBound(value: unknown) {
 interface DataTableSliderFilterProps<TData extends RowData> {
   column: Column<DataTableFeatures, TData>;
   title?: string;
+  control?: FilterControl;
 }
 
 export function DataTableSliderFilter<TData extends RowData>({
   column,
+  control,
   ...props
 }: DataTableSliderFilterProps<TData>) {
   return (
-    <Subscribe source={column.table.atoms.columnFilters} selector={() => column.getFilterValue()}>
-      {(filterValue) => (
-        <DataTableSliderFilterContent column={column} columnFilterValue={filterValue} {...props} />
+    <DataTableFilterControl column={column} control={control}>
+      {(filterControl) => (
+        <DataTableSliderFilterContent column={column} control={filterControl} {...props} />
       )}
-    </Subscribe>
+    </DataTableFilterControl>
   );
 }
 
 function DataTableSliderFilterContent<TData extends RowData>({
   column,
   title = column.columnDef.meta?.label ?? column.id,
-  columnFilterValue: columnFilterValueProp
+  control: { value: columnFilterValueProp, onValueChange: setFilterValue }
 }: DataTableSliderFilterProps<TData> & {
-  columnFilterValue: unknown;
+  control: FilterControl;
 }) {
   const dir = useDirection();
   const id = React.useId();
@@ -123,37 +126,37 @@ function DataTableSliderFilterContent<TData extends RowData>({
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const numValue = Number(event.target.value);
       if (!Number.isNaN(numValue) && numValue >= min && numValue <= range[1]) {
-        column.setFilterValue([numValue, range[1]]);
+        setFilterValue([numValue, range[1]]);
       }
     },
-    [column, min, range]
+    [setFilterValue, min, range]
   );
 
   const onToInputChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const numValue = Number(event.target.value);
       if (!Number.isNaN(numValue) && numValue <= max && numValue >= range[0]) {
-        column.setFilterValue([range[0], numValue]);
+        setFilterValue([range[0], numValue]);
       }
     },
-    [column, max, range]
+    [setFilterValue, max, range]
   );
 
   const onSliderValueChange = React.useCallback(
     (value: number | readonly number[]) => {
       if (Array.isArray(value) && value.length === 2) {
-        column.setFilterValue(value);
+        setFilterValue(value);
       }
     },
-    [column]
+    [setFilterValue]
   );
 
   const onReset = React.useCallback(
     (event: React.MouseEvent) => {
       event.stopPropagation();
-      column.setFilterValue(undefined);
+      setFilterValue(undefined);
     },
-    [column]
+    [setFilterValue]
   );
 
   return (
