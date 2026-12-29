@@ -18,7 +18,7 @@ export type ContentSection<S extends SectionName> = {
 /** How far along each part of the book is, for the tabs. */
 export type ContentOverview = {
   visualSummary: { cards: number; problemCards: number };
-  summary: { points: number };
+  summary: { paragraphs: number };
   flashcards: { shown: number; hidden: number };
   quiz: { shown: number; hidden: number };
   about: { isComplete: boolean };

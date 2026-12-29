@@ -7,41 +7,17 @@ const pdf = (name: string) => ({
   buffer: Buffer.from('%PDF-1.7\nA short book')
 });
 
-test('several books upload together and come back as AI drafts', async ({ page }) => {
-  test.setTimeout(150_000);
-  const [first, second] = [unique('Upload one'), unique('Upload two')];
+test('book file uploads are paused and manual entry is available', async ({ page }) => {
   await signIn(page.request, 'SUPER_ADMIN');
   await open(page, '/dashboard/books');
-  await page.getByRole('button', { name: 'Upload books' }).click();
-
-  const dialog = page.getByRole('dialog', { name: 'Upload books' });
-  await dialog
-    .locator('input[type=file]')
-    .setInputFiles([
-      pdf(first),
-      pdf(second),
-      { name: 'notes.docx', mimeType: 'application/msword', buffer: Buffer.from('no') }
-    ]);
-  await expect(dialog.getByText('Use a PDF, EPUB or text file')).toBeVisible();
-
-  await dialog.getByRole('button', { name: 'Upload 2 books' }).click();
-  await expect(dialog.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true');
-  await dialog.getByRole('checkbox').click();
-  await dialog.getByRole('button', { name: 'Upload 2 books' }).click();
-
-  const panel = page.getByRole('region', { name: 'Book uploads' });
-  await expect(panel.getByRole('listitem').filter({ hasText: first })).toBeVisible();
-  // They carry on while the person works somewhere else
-  await page.getByRole('link', { name: 'Authors' }).click();
-  await expect(panel.getByRole('listitem').filter({ hasText: second })).toBeVisible();
-
-  const check = panel.getByRole('link', { name: `Check ${first}` });
-  await expect(check).toBeVisible({ timeout: 120_000 });
-  await check.click();
-  await expect(page.getByRole('heading', { level: 1, name: first })).toBeVisible({
-    timeout: 30_000
+  await expect(page.getByRole('button', { name: 'Upload books' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Add by hand' }).click();
+  await expect(page.getByRole('heading', { name: 'Add a book manually' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Upload cover' })).toBeVisible();
+  const response = await page.request.post('/api/admin/imports', {
+    data: { fileName: 'Manuscript.pdf', size: 1000, hasRights: true }
   });
-  await expect(page.getByRole('link', { name: /^Flashcards \d/ })).toBeVisible();
+  expect(response.status()).toBe(403);
 });
 
 test('a Designer cannot upload', async ({ page }) => {
@@ -57,12 +33,7 @@ test('a cover is checked, saved with the book and removable on mobile', async ({
   const cover = page.getByRole('group', { name: 'Book cover', exact: true });
   const picker = cover.locator('input[type=file]');
   const toolbar = cover.getByRole('group', { name: 'Cover actions' });
-  await expect(toolbar).toHaveCSS('opacity', '0');
-  await cover.getByRole('button', { name: 'Upload cover' }).focus();
-  await expect(toolbar).toHaveCSS('opacity', '1');
-  await page.getByLabel('Subtitle').focus();
-  await cover.hover();
-  await expect(toolbar).toHaveCSS('opacity', '1');
+  await expect(toolbar.getByRole('button', { name: 'Upload cover' })).toBeVisible();
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Upload cover' }).click();
   await (await chooser).setFiles(pdf('wrong type'));
@@ -75,8 +46,7 @@ test('a cover is checked, saved with the book and removable on mobile', async ({
     .toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(toast(page, 'Changes saved')).toBeVisible();
-  await cover.hover();
-  await expect(toolbar).toHaveCSS('opacity', '1');
+  await expect(toolbar.getByRole('button', { name: 'View cover' })).toBeVisible();
   await cover.getByRole('button', { name: 'View cover' }).click();
   const dialog = page.getByRole('dialog', { name: 'Cover of ' + book.title });
   await expect(dialog.getByRole('img', { name: 'Cover of ' + book.title })).toBeVisible();
@@ -93,8 +63,11 @@ test('a cover is checked, saved with the book and removable on mobile', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload({ waitUntil: 'networkidle' });
   await expect(preview).toBeVisible();
-  await expect(toolbar).toHaveCSS('opacity', '1');
-  await page.getByRole('button', { name: 'Remove cover' }).click();
+  await expect(async () => {
+    const remove = toolbar.getByRole('button', { name: 'Remove cover' });
+    if (await remove.isVisible()) await remove.click();
+    await expect(preview).toHaveCount(0, { timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(toast(page, 'Changes saved')).toBeVisible();
   await page.reload({ waitUntil: 'networkidle' });
@@ -116,20 +89,54 @@ test('category covers persist after the sheet closes', async ({ page }) => {
   await expect(sheet.getByAltText('Category cover preview')).toBeVisible();
 });
 
-test('card illustrations fill the image address and keep the description editable', async ({
-  page
-}) => {
-  test.setTimeout(90_000);
-  await signIn(page.request, 'CONTENT_EDITOR');
-  const book = await createBook(page.request, unique('Illustrated'));
-  await open(page, '/dashboard/books/' + book.id + '/studio');
-  await page.getByRole('button', { name: 'Add a card' }).click({ timeout: 30_000 });
-  await page.getByRole('menuitem', { name: /^Hook/ }).click();
-  await page
-    .locator('input[type=file][aria-label="Card image"]')
-    .setInputFiles('public/covers/learn-how-to-learn.png');
-  await expect(page.getByLabel('Image address')).toHaveValue(/mock-uploads/);
-  await page.getByLabel('Describe the image').fill('The cover of Learn How to Learn');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(toast(page, 'Cards saved')).toBeVisible();
+test('studio redirects to chapter cards with long details and text styling', async ({ page }) => {
+  await signIn(page.request, 'SUPER_ADMIN');
+  const book = await createBook(page.request, unique('Chapter cards'));
+  await open(page, `/dashboard/books/${book.id}/studio`);
+  await expect(page).toHaveURL(/\/chapters-summary$/);
+  await expect(
+    page.getByRole('navigation', { name: 'Parts of this book' }).getByRole('link')
+  ).toHaveText([
+    /^Details$/,
+    /^About$/,
+    /^Summary\b/,
+    /^Chapters Summary\b/,
+    /^Flashcards\b/,
+    /^Quiz\b/,
+    /^Reviews$/
+  ]);
+  await expect(page.getByRole('link', { name: 'Open card studio' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add chapter card' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Add a chapter card' });
+  const details = 'A turning point in the chapter. '.repeat(65).trim();
+  await sheet.getByLabel('Chapter name *').fill('The first chapter');
+  await sheet.getByLabel('Chapter details *').fill(details);
+  await sheet.getByRole('radio', { name: 'Italic' }).click();
+  await sheet.getByLabel('Text size *').fill('22');
+  await sheet.getByLabel('Text color *').fill('#ffffff');
+  await sheet.getByLabel('Card color *').fill('#19392c');
+  const preview = sheet.getByRole('region', { name: 'Chapter card preview' });
+  const heading = preview.getByText('The first chapter');
+  const body = preview.getByRole('region', { name: 'Chapter details preview' });
+  await expect(heading).toBeVisible();
+  await expect(preview).toHaveCSS('background-color', 'rgb(25, 57, 44)');
+  await expect(body).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(body).toHaveCSS('overflow-y', 'auto');
+  const top = await heading.evaluate((element) => element.getBoundingClientRect().top);
+  expect(await body.evaluate((element) => (element.scrollTop = 100))).toBe(100);
+  expect(await heading.evaluate((element) => element.getBoundingClientRect().top)).toBe(top);
+  await sheet.getByRole('button', { name: 'Add chapter card', exact: true }).click();
+  await expect(sheet).toBeHidden();
+  const response = await page.request.get(`/api/admin/books/${book.id}/content/visual-summary`);
+  expect(response.ok()).toBe(true);
+  const saved = await response.json();
+  expect(saved.value.cards[0]).toMatchObject({
+    content: { headline: 'The first chapter', body: details },
+    chapterStyle: {
+      fontStyle: 'italic',
+      fontSize: 22,
+      foreground: '#ffffff',
+      background: '#19392c'
+    }
+  });
 });

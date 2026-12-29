@@ -4,18 +4,11 @@ import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MultiComboboxField } from '@/components/forms/fields/multi-combobox-field';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog';
+import { Icons } from '@/components/icons';
 import { useFieldContext } from '@/lib/form-context';
 import { authorQueries } from '../api/queries';
 import type { Author } from '../api/types';
-import { AuthorForm } from './author-form';
+import { AuthorSheet } from './author-sheet';
 
 /**
  * Picks author profiles for a book. Someone who isn't in the list yet can be added on the spot.
@@ -47,19 +40,21 @@ export function AuthorsField() {
         placeholder='Search authors'
         create={{ label: (text) => `Add “${text}” as a new author`, onSelect: setNewName }}
       />
-      <Dialog open={newName !== null} onOpenChange={(open) => !open && setNewName(null)}>
-        <DialogContent className='sm:max-w-md'>
-          <DialogHeader>
-            <DialogTitle>Add an author</DialogTitle>
-            <DialogDescription>Creates a profile you can use on other books too.</DialogDescription>
-          </DialogHeader>
-          <AuthorForm
-            initialName={newName ?? ''}
-            onSaved={select}
-            cancel={<DialogClose render={<Button variant='outline' />}>Cancel</DialogClose>}
-          />
-        </DialogContent>
-      </Dialog>
+      <Button
+        type='button'
+        variant='outline'
+        size='sm'
+        className='self-start'
+        onClick={() => setNewName('')}
+      >
+        <Icons.add data-icon='inline-start' /> Add an author
+      </Button>
+      <AuthorSheet
+        open={newName !== null}
+        initialName={newName ?? undefined}
+        onClose={() => setNewName(null)}
+        onSaved={select}
+      />
     </>
   );
 }

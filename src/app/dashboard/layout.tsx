@@ -23,7 +23,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     );
   if (!user) redirect('/auth/sign-in');
 
-  const canUpload = can(user.role, 'books.manage');
+  const canUpload =
+    process.env.NEXT_PUBLIC_BOOK_UPLOADS_ENABLED === 'true' && can(user.role, 'books.manage');
   const sidebarState = (await cookies()).get('sidebar_state')?.value;
 
   return (

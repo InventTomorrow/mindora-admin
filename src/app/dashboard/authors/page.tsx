@@ -10,13 +10,14 @@ export const metadata: Metadata = { title: 'Authors' };
 
 export default async function AuthorsPage({ searchParams }: PageProps<'/dashboard/authors'>) {
   const user = await getCurrentUser();
+  if (!user) return null;
   await searchParamsCache.parse(searchParams);
 
   return (
     <PageContainer
       pageTitle='Authors'
       pageDescription='The people behind the books. Choose them when you add or edit a book.'
-      pageHeaderAction={user && can(user.role, 'books.manage') && <AddAuthorLink />}
+      pageHeaderAction={can(user.role, 'books.manage') && <AddAuthorLink />}
     >
       <AuthorListing />
     </PageContainer>

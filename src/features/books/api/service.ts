@@ -1,6 +1,6 @@
 import { apiClient, toSearchParams } from '@/lib/api-client';
 import type { BookCreateInput, BookUpdateInput, BulkUpdateInput } from '../schemas/book';
-import type { Book, BookFilters, BookOptions, BooksResponse, TaxonomySuggestion } from './types';
+import type { Book, BookFilters, BookOptions, BooksResponse } from './types';
 
 const send = <T>(method: string, path: string, body?: unknown) =>
   apiClient<T>(`/admin/books${path}`, {
@@ -22,9 +22,18 @@ export const createBook = (input: BookCreateInput & DuplicateChoice) =>
 export type BookSave = BookUpdateInput & DuplicateChoice & { id: string; revision: number };
 export const updateBook = ({ id, ...change }: BookSave) => send<Book>('PATCH', `/${id}`, change);
 
+export const publishBook = ({
+  id,
+  ...snapshot
+}: {
+  id: string;
+  versionId: string;
+  revision: number;
+  updatedAt: string;
+  confirmRights?: true;
+}) => send<Book>('POST', `/${id}/publication`, snapshot);
+
 export const bulkUpdateBooks = (input: BulkUpdateInput) =>
   send<{ updated: number }>('PATCH', '/bulk', input);
 export const archiveBook = (id: string) => send<Book>('POST', `/${id}/archive`);
 export const restoreBook = (id: string) => send<Book>('POST', `/${id}/restore`);
-export const suggestTaxonomy = (id: string) =>
-  send<TaxonomySuggestion>('POST', `/${id}/suggest-taxonomy`);

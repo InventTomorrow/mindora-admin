@@ -3,6 +3,7 @@
 import { useDeferredValue, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { IconInput } from '@/components/forms/icon-input';
 import { Icons } from '@/components/icons';
 import { ListEmpty } from '@/components/list-empty';
 import { SortableList, type DragHandle, type RowMove } from '@/components/sortable-list';
@@ -15,7 +16,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { getErrorMessage } from '@/lib/api-error';
 
 type ContentItem = { id: string; isActive?: boolean };
@@ -57,7 +57,7 @@ export function ContentList<T extends ContentItem>(props: Props<T>) {
     if (isSaving) return false;
     try {
       await onChange(next);
-      toast.success(done);
+      toast.info(`${done}. Save changes to keep it.`);
       return true;
     } catch (error) {
       toast.error(getErrorMessage(error, 'Couldn’t save that change. Try again.'));
@@ -86,8 +86,9 @@ export function ContentList<T extends ContentItem>(props: Props<T>) {
   return (
     <div className='flex max-w-3xl flex-col gap-3'>
       {items.length >= SEARCH_FROM && (
-        <Input
+        <IconInput
           type='search'
+          icon={Icons.search}
           aria-label={`Search ${noun}s`}
           placeholder={`Search ${noun}s`}
           value={search}
@@ -267,7 +268,7 @@ function ContentRow<T extends ContentItem>({
             open={isDeleting}
             onOpenChange={setIsDeleting}
             title={`Delete this ${noun}?`}
-            description={`“${name}” is removed from the book. This can’t be undone.`}
+            description={`“${name}” will be removed when you save this tab.`}
             confirmLabel={`Delete ${noun}`}
             destructive
             loading={isSaving}

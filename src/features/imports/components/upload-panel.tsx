@@ -63,12 +63,12 @@ export function UploadPanel() {
     else remove.mutate(row.key);
   }
 
-  function stop({ key, bookId }: UploadRow) {
+  function stop({ key, bookPath }: UploadRow) {
     remove.mutate(key, {
       onSuccess: () => {
         setStopping(null);
         // The book went with it, so its own pages have nothing left to show
-        if (bookId && pathname.startsWith(`/dashboard/books/${bookId}`)) {
+        if (bookPath && (pathname === bookPath || pathname.startsWith(bookPath + '/'))) {
           router.push('/dashboard/books');
         }
         void queryClient.invalidateQueries({ queryKey: bookQueries.all() });
@@ -199,7 +199,7 @@ function UploadItem({
         )}
         {state === 'READY' && row.bookId && (
           <Link
-            href={`/dashboard/books/${row.bookId}/visual-summary`}
+            href={`${row.bookPath ?? `/dashboard/books/${row.bookId}`}/chapters-summary`}
             aria-label={`Check ${title}`}
             className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >

@@ -17,7 +17,7 @@ describe('book content', () => {
     const { body } = await call<ContentOverview>('GET', '/admin/books/book_1/content');
     expect(body).toEqual({
       visualSummary: { cards: 10, problemCards: 0 },
-      summary: { points: 3 },
+      summary: { paragraphs: 3 },
       flashcards: { shown: 3, hidden: 1 },
       quiz: { shown: 2, hidden: 0 },
       about: { isComplete: true },
@@ -30,11 +30,13 @@ describe('book content', () => {
 
   it('saves one part at a time and never over someone else’s work', async () => {
     const call = await signIn('CONTENT_EDITOR');
-    const input = { value: { items: [] }, revision: 1 };
+    const input = { value: { paragraphs: ['First paragraph.', 'Second paragraph.'] }, revision: 1 };
     const saved = await call<ContentSection<'summary'>>('PUT', url('summary'), input);
-    expect(saved.body).toMatchObject({ revision: 2, updatedBy: { name: 'Omar Reyes' } });
+    expect(saved.body).toMatchObject({ ...input, revision: 2, updatedBy: { name: 'Omar Reyes' } });
     expect((await call('PUT', url('summary'), input)).code).toBe('REVISION_CONFLICT');
-    expect((await call('PUT', url('flashcards'), input)).status).toBe(200);
+    expect(
+      (await call('PUT', url('flashcards'), { value: { items: [] }, revision: 1 })).status
+    ).toBe(200);
   });
 
   it('refuses a quiz nobody can answer', async () => {
@@ -56,7 +58,7 @@ describe('book content', () => {
 
   it('keeps archived books and books being generated as they are', async () => {
     const call = await signIn('SUPER_ADMIN');
-    const input = { value: { items: [] }, revision: 0 };
+    const input = { value: { paragraphs: [] }, revision: 0 };
     expect((await call('PUT', url('summary', 'book_19'), input)).code).toBe('BOOK_ARCHIVED');
     expect((await call('PUT', url('summary', 'book_7'), input)).code).toBe('BOOK_BUSY');
   });
@@ -75,9 +77,9 @@ describe('book content', () => {
     expect((await put(rest)).code).toBe('COPY_LOCKED');
     expect((await put(value.cards.toReversed())).code).toBe('COPY_LOCKED');
     expect((await put([{ ...first, visual, animation: 'rise' }, ...rest])).status).toBe(200);
-    expect((await call('PUT', url('summary'), { value: { items: [] }, revision: 1 })).status).toBe(
-      403
-    );
+    expect(
+      (await call('PUT', url('summary'), { value: { paragraphs: [] }, revision: 1 })).status
+    ).toBe(403);
   });
 });
 

@@ -10,8 +10,7 @@ type Crumb = { title: string; link: string };
 const TITLES: Record<string, string> = {
   ...Object.fromEntries(navGroups.flatMap((g) => g.items.map((item) => [item.url, item.title]))),
   '/dashboard/authors/new': 'Add an author',
-  '/dashboard/books/new': 'Add by hand',
-  '/dashboard/invoices/new': 'Create an invoice',
+  '/dashboard/books/new': 'New book',
   '/dashboard/notifications': 'Notifications',
   '/dashboard/preferences': 'Your preferences',
   '/dashboard/profile': 'Your profile'
@@ -20,7 +19,7 @@ const TITLES: Record<string, string> = {
 /** Pages inside a record, named by the last part of their address. */
 const SEGMENTS: Record<string, string> = {
   edit: 'Edit',
-  'visual-summary': 'Visual summary',
+  'chapters-summary': 'Chapters Summary',
   studio: 'Card studio',
   summary: 'Summary',
   flashcards: 'Flashcards',

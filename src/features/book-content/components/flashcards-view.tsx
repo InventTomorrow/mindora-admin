@@ -8,15 +8,19 @@ import { focusFirstError } from '@/lib/focus-first-error';
 import { useAppForm } from '@/lib/form';
 import { useContentAccess } from '../hooks/use-content-access';
 import { useItemForm } from '../hooks/use-item-form';
-import { newItemId, putItem, useSectionItems } from '../hooks/use-section';
+import { newItemId, putItem, saveListDraft, useSectionItems } from '../hooks/use-section';
 import { flashcardSchema, MAX_ITEMS, type Flashcard } from '../schemas/content';
 import { ContentList } from './content-list';
 import { ItemForm, ItemSheet, type Editing } from './item-sheet';
+import { BookListSave } from './book-tab-save';
 import { SectionHeader } from './section-header';
 
 export function FlashcardsView({ bookId }: { bookId: string }) {
   const { book, canEdit, lockedReason } = useContentAccess(bookId);
-  const { section, items, isSaving, saveItems } = useSectionItems(bookId, 'flashcards');
+  const { section, items, isSaving, dirty, stage, discard, save } = useSectionItems(
+    bookId,
+    'flashcards'
+  );
   const [editing, setEditing] = useState<Editing<Flashcard>>(null);
   const addButton = canEdit && items.length < MAX_ITEMS.flashcards && (
     <Button onClick={() => setEditing('new')}>
@@ -49,7 +53,7 @@ export function FlashcardsView({ bookId }: { bookId: string }) {
           canEdit={canEdit}
           isSaving={isSaving}
           onEdit={setEditing}
-          onChange={saveItems}
+          onChange={stage}
           renderItem={(card) => (
             <>
               <p className='font-medium break-words whitespace-pre-wrap'>{card.front}</p>
@@ -58,10 +62,18 @@ export function FlashcardsView({ bookId }: { bookId: string }) {
           )}
         />
       )}
+      {canEdit && (
+        <BookListSave
+          dirty={dirty}
+          saving={isSaving}
+          onDiscard={discard}
+          onSave={() => saveListDraft(save)}
+        />
+      )}
       <ItemSheet open={editing !== null} onClose={() => setEditing(null)}>
         <FlashcardForm
           card={editing === 'new' || editing === null ? undefined : editing}
-          onSave={(card) => saveItems(putItem(items, card))}
+          onSave={(card) => save(putItem(items, card))}
           onDone={() => setEditing(null)}
         />
       </ItemSheet>
@@ -103,6 +115,7 @@ function FlashcardForm({
         children={(field) => (
           <field.TextareaField
             label='Front'
+            placeholder='e.g. What is a habit cue?'
             required
             rows={3}
             maxLength={2000}
@@ -115,6 +128,7 @@ function FlashcardForm({
         children={(field) => (
           <field.TextareaField
             label='Back'
+            placeholder='e.g. A signal that prompts you to start a habit.'
             required
             rows={5}
             maxLength={5000}

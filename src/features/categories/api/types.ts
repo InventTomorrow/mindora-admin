@@ -18,3 +18,6 @@ export type Category = {
 };
 
 export type Tag = { id: string; name: string; bookCount: number };
+
+export const CATEGORY_PAGE_SIZE = 12;
+export const TAG_PAGE_SIZE = 24;

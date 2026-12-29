@@ -3,12 +3,14 @@
 import { useState, type CSSProperties } from 'react';
 import { Icons } from '@/components/icons';
 import { contrast } from '@/lib/contrast';
-import { IMAGE_URL, type CardType } from '../contract/card-contract';
+import { cn } from '@/lib/utils';
+import { IMAGE_URL, type CardType, type ChapterStyle } from '../contract/card-contract';
 import type { CardDraft, DraftOf } from '../contract/card-draft';
 import {
   CardCopy,
   cardFont,
   CardText,
+  CardThemeContext,
   MarkedRow,
   Panel,
   Tag,
@@ -16,10 +18,12 @@ import {
   type CardCopyText
 } from './card-parts';
 import { barGeometry, formatValue } from './chart';
+import { chapterBackground, chapterFonts } from './chapter-appearance';
+import styles from './card-view.module.css';
 
 type ContentOf<T extends CardType> = Omit<DraftOf<T>['content'], keyof CardCopyText> & CardCopyText;
 type ViewOf<T extends CardType> = T extends CardType
-  ? { type: T; content: ContentOf<T>; visual: CardDraft['visual'] }
+  ? { type: T; content: ContentOf<T>; visual: CardDraft['visual']; chapterStyle?: ChapterStyle }
   : never;
 /** A card as it's drawn. Every `CardDraft` fits. */
 export type CardViewData = ViewOf<CardType>;
@@ -34,7 +38,8 @@ export function CardView({
   onRespond,
   style
 }: Response & { card: CardViewData; style?: CSSProperties }) {
-  const { background, radius, spacing } = useCardTheme();
+  const theme = useCardTheme();
+  const { background, radius, spacing } = theme;
   const { visual } = card;
   // Permit local uploads in the development preview. Publishing still requires HTTPS.
   const localImage =
@@ -46,6 +51,58 @@ export function CardView({
   const image = visual && (IMAGE_URL.test(visual.url) || localImage) && (
     <CardImage key={visual.url} {...visual} />
   );
+  if (card.type === 'concept' && card.chapterStyle) {
+    const { background, foreground, fontSize, fontStyle, fontFamily, gradient } = card.chapterStyle;
+    return (
+      <CardThemeContext value={{ ...theme, background, foreground }}>
+        <div
+          className={cn(
+            cardFont.className,
+            'flex h-full min-h-0 flex-col gap-4 overflow-hidden p-5'
+          )}
+          style={{
+            ...style,
+            background: chapterBackground(card.chapterStyle),
+            borderRadius: radius,
+            fontFamily: chapterFonts[fontFamily ?? 'inter'].css
+          }}
+        >
+          <div className='line-clamp-3 shrink-0'>
+            <CardText as='h3' variant='headline'>
+              {card.content.headline}
+            </CardText>
+          </div>
+          <div
+            role='region'
+            aria-label='Chapter details'
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- long text scrolls from the keyboard
+            tabIndex={0}
+            className={cn(
+              'focus-visible:ring-ring min-h-0 flex-1 overflow-y-auto overscroll-y-contain pe-[5px] pb-2 outline-none focus-visible:ring-2 focus-visible:ring-inset',
+              styles.details
+            )}
+            style={
+              {
+                backgroundColor: gradient ? undefined : background,
+                '--chapter-thumb': `color-mix(in srgb, ${foreground} 48%, transparent)`
+              } as CSSProperties
+            }
+          >
+            <CardText
+              style={{
+                fontSize,
+                lineHeight: Math.ceil(fontSize * 1.5) + 'px',
+                fontStyle: fontStyle.endsWith('italic') ? 'italic' : 'normal',
+                fontWeight: fontStyle.startsWith('bold') ? 700 : 400
+              }}
+            >
+              {card.content.body}
+            </CardText>
+          </div>
+        </div>
+      </CardThemeContext>
+    );
+  }
   return (
     <div
       className={cardFont.className}

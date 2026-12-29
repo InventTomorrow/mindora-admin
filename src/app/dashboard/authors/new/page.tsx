@@ -1,8 +1,11 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import PageContainer from '@/components/layout/page-container';
+import { buttonVariants } from '@/components/ui/button';
 import { getCurrentUser } from '@/features/auth/api/data';
-import { CreateAuthor } from '@/features/authors/components/create-author';
+import { AuthorForm } from '@/features/authors/components/author-form';
 import { can } from '@/lib/permissions';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Add an author' };
 
@@ -16,7 +19,14 @@ export default async function NewAuthorPage() {
       pageTitle='Add an author'
       pageDescription='Only the name is needed. You can fill in the rest later.'
     >
-      <CreateAuthor />
+      <AuthorForm
+        warnBeforeLeaving
+        cancel={
+          <Link href='/dashboard/authors' className={cn(buttonVariants({ variant: 'outline' }))}>
+            Cancel
+          </Link>
+        }
+      />
     </PageContainer>
   );
 }

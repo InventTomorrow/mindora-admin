@@ -21,7 +21,8 @@ export const navGroups: NavGroup[] = [
         url: '/dashboard/categories',
         icon: 'categories',
         shortcut: ['g', 'c']
-      }
+      },
+      { title: 'Tags', url: '/dashboard/tags', icon: 'tag' }
     ]
   },
   {

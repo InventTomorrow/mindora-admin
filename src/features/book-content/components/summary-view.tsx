@@ -1,138 +1,188 @@
 'use client';
 
-import Link from 'next/link';
-import { useState } from 'react';
 import { Icons } from '@/components/icons';
-import { ListEmpty } from '@/components/list-empty';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { MutationError } from '@/components/forms/mutation-error';
 import { Button } from '@/components/ui/button';
+import { FieldGroup } from '@/components/ui/field';
+import { hasErrorCode } from '@/lib/api-error';
 import { focusFirstError } from '@/lib/focus-first-error';
 import { useAppForm } from '@/lib/form';
+import { contentQueries } from '../api/queries';
+import type { ContentSection } from '../api/types';
 import { useContentAccess } from '../hooks/use-content-access';
-import { useItemForm } from '../hooks/use-item-form';
-import { newItemId, putItem, useSectionItems } from '../hooks/use-section';
-import { MAX_ITEMS, summaryPointSchema, type SummaryPoint } from '../schemas/content';
-import { ContentList } from './content-list';
-import { ItemForm, ItemSheet, type Editing } from './item-sheet';
+import { useSaveSection } from '../hooks/use-section';
+import {
+  MAX_SUMMARY_PARAGRAPHS,
+  MAX_SUMMARY_PARAGRAPH_LENGTH,
+  summarySchema
+} from '../schemas/content';
+import { SectionConflictDialog } from './section-conflict-dialog';
+import { BOOK_TAB_FORM, BookSaveFooter, BookTabSaveRegistration } from './book-tab-save';
 import { SectionHeader } from './section-header';
+
+type Section = ContentSection<'summary'>;
+
+const paragraphsOf = (body: string) =>
+  body
+    .split(/\r?\n(?:[^\S\r\n]*\r?\n)+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+const formValues = (section: Section) => ({ body: section.value.paragraphs.join('\n\n') });
+
+const formSchema = z.object({
+  body: z
+    .string()
+    .refine(
+      (body) => summarySchema.safeParse({ paragraphs: paragraphsOf(body) }).success,
+      'Use up to three paragraphs of 4,000 characters each.'
+    )
+});
 
 export function SummaryView({ bookId }: { bookId: string }) {
   const { book, canEdit, lockedReason } = useContentAccess(bookId);
-  const { section, items, isSaving, saveItems } = useSectionItems(bookId, 'summary');
-  const [editing, setEditing] = useState<Editing<SummaryPoint>>(null);
-  const addButton = canEdit && items.length < MAX_ITEMS.summary && (
-    <Button onClick={() => setEditing('new')}>
-      <Icons.add /> Add an idea
-    </Button>
-  );
+  const { data: section } = useSuspenseQuery(contentQueries.section(bookId, 'summary'));
 
   return (
     <section aria-label='Summary'>
       <SectionHeader
         title='Summary'
-        description='The written summary: the book’s description first, then its key ideas in order.'
+        description='Summarize the whole book in one to three paragraphs.'
         saved={section}
         book={book}
         lockedReason={lockedReason}
-        action={items.length > 0 && addButton}
       />
-      <div className='mb-6 max-w-3xl'>
-        <h3 className='text-sm font-semibold'>Opening</h3>
-        <p className={book.description ? 'mt-1 max-w-prose' : 'text-muted-foreground mt-1'}>
-          {book.description ??
-            'This book has no description yet, so the summary opens with nothing.'}
-        </p>
-        {canEdit && (
-          <Link
-            href={`/dashboard/books/${bookId}`}
-            className='focus-visible:ring-ring mt-1 inline-block rounded-sm text-sm underline underline-offset-4 outline-none focus-visible:ring-2'
-          >
-            {book.description ? 'Change it in the book’s details' : 'Add one in the book’s details'}
-          </Link>
-        )}
-      </div>
-      <h3 className='mb-2 text-sm font-semibold'>Key ideas</h3>
-      {items.length === 0 ? (
-        <ListEmpty
-          icon='bulb'
-          title='No key ideas yet'
-          description='Add the handful of ideas a reader should remember.'
-          action={addButton}
-        />
+      {canEdit ? (
+        <SummaryForm key={bookId} bookId={bookId} section={section} />
       ) : (
-        <ContentList
-          items={items}
-          noun='idea'
-          getName={(point) => point.term}
-          canEdit={canEdit}
-          isSaving={isSaving}
-          onEdit={setEditing}
-          onChange={saveItems}
-          renderItem={(point) => (
-            <>
-              <p className='font-medium break-words'>{point.term}</p>
-              <p className='text-muted-foreground break-words whitespace-pre-wrap'>
-                {point.meaning}
+        <div className='max-w-prose space-y-4 wrap-anywhere'>
+          {section.value.paragraphs.length ? (
+            section.value.paragraphs.map((paragraph, index) => (
+              <p key={index} className='whitespace-pre-line'>
+                {paragraph}
               </p>
-            </>
+            ))
+          ) : (
+            <p className='text-muted-foreground'>No book summary yet.</p>
           )}
-        />
+        </div>
       )}
-      <ItemSheet open={editing !== null} onClose={() => setEditing(null)}>
-        <PointForm
-          point={editing === 'new' || editing === null ? undefined : editing}
-          onSave={(point) => saveItems(putItem(items, point))}
-          onDone={() => setEditing(null)}
-        />
-      </ItemSheet>
     </section>
   );
 }
 
-const emptyPoint = (): SummaryPoint => ({ id: newItemId(), term: '', meaning: '' });
-
-function PointForm({
-  point,
-  onSave,
-  onDone
-}: {
-  point?: SummaryPoint;
-  onSave: (point: SummaryPoint) => Promise<void>;
-  onDone: () => void;
-}) {
-  const { save, formProps } = useItemForm({
-    noun: 'idea',
-    isNew: !point,
-    onSave,
-    onDone,
-    submit: () => form.handleSubmit(),
-    reset: () => form.reset(emptyPoint())
-  });
-  const [defaultValues] = useState(() => point ?? emptyPoint());
+function SummaryForm({ bookId, section }: { bookId: string; section: Section }) {
+  const queryClient = useQueryClient();
+  const query = contentQueries.section(bookId, 'summary');
+  const [base, setBase] = useState(section);
+  const [theirs, setTheirs] = useState<Section | null>(null);
+  const mutation = useSaveSection(bookId, 'summary');
   const form = useAppForm({
-    defaultValues,
-    validators: { onSubmit: summaryPointSchema },
+    defaultValues: formValues(base),
+    validators: { onSubmit: formSchema },
     onSubmitInvalid: focusFirstError,
-    onSubmit: ({ value }) => save(summaryPointSchema.parse(value))
+    onSubmit: ({ value }) => save(value.body)
   });
+
+  function adopt(next: Section) {
+    setBase(next);
+    setTheirs(null);
+    form.reset(formValues(next));
+  }
+
+  async function save(body: string, revision = base.revision) {
+    try {
+      adopt(await mutation.mutateAsync({ value: { paragraphs: paragraphsOf(body) }, revision }));
+      toast.success('Summary saved');
+    } catch (error) {
+      if (!hasErrorCode(error, 'REVISION_CONFLICT')) return;
+      setTheirs(await queryClient.query({ ...query, staleTime: 0 }));
+    }
+  }
+
+  useEffect(() => {
+    if (section.revision === base.revision || !form.state.isDefaultValue) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- keep the revision and editor in sync
+    setBase(section);
+    form.reset(formValues(section));
+  }, [section, base.revision, form]);
 
   return (
-    <ItemForm {...formProps} description='One thing the book teaches, and what it means.'>
-      <form.AppField
-        name='term'
-        children={(field) => <field.TextField label='Idea' required maxLength={200} />}
-      />
-      <form.AppField
-        name='meaning'
-        children={(field) => (
-          <field.TextareaField
-            label='What it means'
-            required
-            rows={6}
-            maxLength={2000}
-            description='Explain it to someone who hasn’t read the book.'
+    <form
+      id={BOOK_TAB_FORM}
+      noValidate
+      className='max-w-2xl'
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <fieldset disabled={mutation.isPending}>
+        <FieldGroup>
+          <form.AppField
+            name='body'
+            children={(field) => (
+              <field.TextareaField
+                label='Book summary'
+                description='Leave a blank line between paragraphs.'
+                rows={12}
+                maxLength={MAX_SUMMARY_PARAGRAPHS * MAX_SUMMARY_PARAGRAPH_LENGTH + 4}
+              />
+            )}
           />
+        </FieldGroup>
+      </fieldset>
+      {mutation.error && !hasErrorCode(mutation.error, 'REVISION_CONFLICT') && (
+        <div className='mt-4'>
+          <MutationError error={mutation.error} fallback='Couldn’t save the summary. Try again.' />
+        </div>
+      )}
+      <form.Subscribe selector={(state) => !state.isDefaultValue}>
+        {(isDirty) => (
+          <BookSaveFooter dirty={isDirty}>
+            <BookTabSaveRegistration canSave={isDirty} saving={mutation.isPending} />
+            <Button
+              type='button'
+              variant='ghost'
+              size='lg'
+              className='cursor-pointer'
+              disabled={!isDirty || mutation.isPending}
+              onClick={() => {
+                mutation.reset();
+                form.reset();
+              }}
+            >
+              <Icons.close aria-hidden='true' data-icon='inline-start' /> Discard
+            </Button>
+            <form.AppForm>
+              <form.SubmitButton
+                size='lg'
+                className='cursor-pointer'
+                disabled={!isDirty}
+                loadingLabel='Saving'
+              >
+                <Icons.check aria-hidden='true' data-icon='inline-start' /> Save changes
+              </form.SubmitButton>
+            </form.AppForm>
+          </BookSaveFooter>
         )}
-      />
-    </ItemForm>
+      </form.Subscribe>
+      {theirs && (
+        <SectionConflictDialog
+          what='the summary'
+          theirs={theirs}
+          loading={mutation.isPending}
+          onKeepEditing={() => setTheirs(null)}
+          onUseTheirs={() => {
+            mutation.reset();
+            adopt(theirs);
+          }}
+          onSaveMine={() => void save(form.state.values.body, theirs.revision)}
+        />
+      )}
+    </form>
   );
 }

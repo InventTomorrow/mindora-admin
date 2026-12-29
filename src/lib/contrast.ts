@@ -14,3 +14,25 @@ export function contrast(a: string, b: string) {
   const [light, dark] = [luminance(a), luminance(b)].toSorted((x, y) => y - x);
   return (light + 0.05) / (dark + 0.05);
 }
+
+export function mixHex(start: string, end: string, progress: number) {
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((index) => {
+        const from = Number.parseInt(start.slice(index, index + 2), 16);
+        const to = Number.parseInt(end.slice(index, index + 2), 16);
+        return Math.round(from + (to - from) * progress)
+          .toString(16)
+          .padStart(2, '0');
+      })
+      .join('')
+  );
+}
+
+/** Check the colors between the stops as well as the stops themselves. */
+export function gradientContrast(text: string, start: string, end: string) {
+  return Math.min(
+    ...Array.from({ length: 17 }, (_, step) => contrast(text, mixHex(start, end, step / 16)))
+  );
+}

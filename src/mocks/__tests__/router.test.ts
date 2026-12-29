@@ -33,7 +33,7 @@ const newBook = {
   isbn: '978-1-62527-449-6',
   language: 'en',
   primaryCategoryId: null,
-  intake: 'FILE'
+  intake: 'TITLE_AUTHOR'
 };
 
 beforeEach(() => resetDb());
@@ -262,7 +262,7 @@ describe('authors', () => {
 
     await call('PATCH', `/admin/authors/${author.id}`, { ...author, name: 'Eric T. Ries' });
     const { body: book } = await call<Book>('GET', `/admin/books/${author.books[0].id}`);
-    expect(book.authors).toEqual([{ id: author.id, name: 'Eric T. Ries' }]);
+    expect(book.authors).toEqual([{ id: author.id, name: 'Eric T. Ries', slug: 'eric-ries' }]);
   });
 
   it('refuses a second profile for the same name, whatever the accents or spacing', async () => {

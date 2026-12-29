@@ -48,9 +48,15 @@ export type CategoryRecord = {
 
 export type AuthorRecord = {
   id: string;
+  slug?: string;
   name: string;
   bio: string | null;
   websiteUrl: string | null;
+  profileImageUrl: string | null;
+  eraStartYear: number | null;
+  eraEndYear: number | null;
+  isAlive: boolean | null;
+  nationality: string | null;
   updatedAt: string;
 };
 
@@ -58,6 +64,7 @@ export type TagRecord = { id: string; name: string };
 
 export type BookRecord = {
   id: string;
+  slug?: string;
   title: string;
   subtitle: string | null;
   authorIds: string[];
@@ -182,7 +189,7 @@ export type MockDb = {
 };
 
 /** Raise it when records change shape, so a running dev server starts again from the seed. */
-const VERSION = 6;
+const VERSION = 7;
 
 // Dev reloads modules on every edit; the store has to outlive them
 const globalStore = globalThis as typeof globalThis & {
@@ -198,6 +205,25 @@ export const getDb = (): MockDb =>
   globalStore.mindoraMock?.version === VERSION ? globalStore.mindoraMock.db : resetDb();
 
 export const newId = (prefix: string) => `${prefix}_${randomUUID().slice(0, 8)}`;
+
+export function catalogSlug(name: string, kind: 'author' | 'book', records: { slug?: string }[]) {
+  const value = name
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .slice(0, 120)
+    .replace(/^-|-$/g, '');
+  const base =
+    /^(new|options|bulk|nationalities|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.test(value)
+      ? `${kind}-${value}`
+      : value || kind;
+  let slug = base;
+  for (let suffix = 2; records.some((record) => record.slug === slug); suffix++)
+    slug = `${base}--${suffix}`;
+  return slug;
+}
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 const categoryId = (name: string) => `cat_${toSlug(name)}`;
@@ -252,6 +278,7 @@ function createDb(): MockDb {
       hasRights: false,
       ...book,
       id: `book_${i + 1}`,
+      slug: catalogSlug(book.title, 'book', []),
       authorIds: authors.map(authorId),
       primaryCategoryId: main && categoryId(main),
       secondaryCategoryIds: also.map(categoryId),
@@ -322,9 +349,15 @@ function createDb(): MockDb {
     categories,
     authors: [...new Set(SEED_BOOKS.flatMap((book) => book.authors))].map((name, i) => ({
       id: authorId(name),
+      slug: catalogSlug(name, 'author', []),
       name,
       bio: null,
       websiteUrl: null,
+      profileImageUrl: null,
+      eraStartYear: null,
+      eraEndYear: null,
+      isAlive: null,
+      nationality: null,
       ...SEED_AUTHOR_PROFILES[name],
       updatedAt: hoursAgo(5 + i * 13)
     })),
