@@ -17,7 +17,7 @@ const draft = {
 const person = { name: 'Nadia Aziz', email: 'Nadia@Example.com', emailVerified: false };
 
 describe('users', () => {
-  it('are added unverified unless staff vouch for the email', async () => {
+  it('are added unverified unless dashboard users vouch for the email', async () => {
     const call = await signIn('SUPER_ADMIN');
     const { status, body } = await call<UserDetail>('POST', '/admin/users', person);
     expect(status).toBe(201);

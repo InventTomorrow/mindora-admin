@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
+import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { FieldGroup } from '@/components/ui/field';
@@ -9,12 +10,10 @@ import { focusFirstError } from '@/lib/focus-first-error';
 import { useAppForm } from '@/lib/form';
 import { signIn } from '../api/service';
 import { signInSchema } from '../schemas/auth';
+import { DashboardRedirect } from './dashboard-redirect';
 
 export function SignInForm({ nextPath }: { nextPath: string }) {
-  const mutation = useMutation({
-    mutationFn: signIn,
-    onSuccess: () => window.location.assign(nextPath)
-  });
+  const mutation = useMutation({ mutationFn: signIn });
   const form = useAppForm({
     defaultValues: { email: '', password: '' },
     validators: { onSubmit: signInSchema },
@@ -22,6 +21,8 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
     // The failure is shown below, so the rejection stops here
     onSubmit: ({ value }) => mutation.mutateAsync(value).catch(() => undefined)
   });
+
+  if (mutation.isSuccess) return <DashboardRedirect destination={nextPath} />;
 
   return (
     <form
@@ -43,7 +44,13 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
         <form.AppField
           name='email'
           children={(field) => (
-            <field.TextField label='Email' type='email' autoComplete='username' className='h-10' />
+            <field.TextField
+              label='Email'
+              type='email'
+              placeholder='you@company.com'
+              autoComplete='username'
+              className='h-10'
+            />
           )}
         />
         <form.AppField
@@ -52,11 +59,18 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
             <field.TextField
               label='Password'
               type='password'
+              placeholder='Enter your password'
               autoComplete='current-password'
               className='h-10'
             />
           )}
         />
+        <Link
+          href='/auth/reset-password'
+          className='-mt-2 self-end text-sm font-medium underline-offset-4 hover:underline'
+        >
+          Forgot password?
+        </Link>
         <form.AppForm>
           <form.SubmitButton size='lg' className='h-10 w-full' loadingLabel='Signing in'>
             Sign in

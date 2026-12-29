@@ -17,7 +17,7 @@ const userFields = z.object({
   email: z.email('Enter a valid email address').transform((email) => email.toLowerCase())
 });
 
-/** Someone added by staff. They choose their own password from a link we email. */
+/** Someone added by a dashboard user. They choose their own password from a link we email. */
 export const userInputSchema = userFields.extend({ emailVerified: z.boolean() });
 export const userUpdateSchema = userFields.partial();
 

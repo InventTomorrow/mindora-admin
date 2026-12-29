@@ -155,7 +155,7 @@ export const categoryRoutes: MockRoute[] = [
     method: 'POST',
     path: '/admin/categories/:id/reassign',
     permission,
-    handle: ({ params, body, staff }) => {
+    handle: ({ params, body, user }) => {
       const from = findCategory(params.id);
       const { toCategoryId } = parseBody(z.object({ toCategoryId: z.string() }), body);
       const to = findCategory(toCategoryId);
@@ -170,7 +170,7 @@ export const categoryRoutes: MockRoute[] = [
         );
         book.revision += 1;
         book.updatedAt = new Date().toISOString();
-        book.updatedById = staff.id;
+        book.updatedById = user.id;
       }
       return toCategory(from);
     }

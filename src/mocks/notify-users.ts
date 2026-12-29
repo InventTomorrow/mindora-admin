@@ -1,5 +1,5 @@
 import type { Preferences } from '@/features/account/schemas/account';
-import type { StaffNotification } from '@/features/notifications/api/types';
+import type { UserNotification } from '@/features/notifications/api/types';
 import { can } from '@/lib/permissions';
 import { TOPICS } from '@/features/notifications/constants/topics';
 import { getDb, newId } from './db';
@@ -13,21 +13,21 @@ export const DEFAULT_PREFERENCES: Preferences = {
   }
 };
 
-export const preferencesOf = (staffId: string) =>
-  getDb().preferences.get(staffId) ?? DEFAULT_PREFERENCES;
+export const preferencesOf = (userId: string) =>
+  getDb().preferences.get(userId) ?? DEFAULT_PREFERENCES;
 
-type Message = Pick<StaffNotification, 'topic' | 'title' | 'body' | 'href'>;
+type Message = Pick<UserNotification, 'topic' | 'title' | 'body' | 'href'>;
 
 /**
  * Tells people who may open what the message links to, and who want it in the app. `except` is
  * whoever did it, who doesn't need telling.
  */
-export function notifyStaff(
+export function notifyUsers(
   message: Message,
   { to, except }: { to?: string; except?: string } = {}
 ) {
   const db = getDb();
-  for (const person of db.staff) {
+  for (const person of db.adminUsers) {
     const isRecipient =
       person.status === 'ACTIVE' && person.id !== except && (!to || person.id === to);
     if (!isRecipient || !can(person.role, TOPICS[message.topic].permission)) continue;
@@ -35,7 +35,7 @@ export function notifyStaff(
     db.notifications.push({
       ...message,
       id: newId('note'),
-      staffId: person.id,
+      userId: person.id,
       isRead: false,
       createdAt: new Date().toISOString()
     });

@@ -5,6 +5,7 @@ export const BOOK_STATUSES = [
   'DRAFT',
   'GENERATING',
   'IN_REVIEW',
+  'CHANGES_REQUESTED',
   'APPROVED',
   'PUBLISHED',
   'ARCHIVED'

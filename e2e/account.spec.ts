@@ -18,7 +18,7 @@ test('settings keep what was saved and refuse a bad email', async ({ page }) => 
 test('an assigned book reaches the editor, unless they turned that off', async ({ page }) => {
   await signIn(page.request, 'SUPER_ADMIN');
   const book = await createBook(page.request, unique('Assigned book'));
-  await editBook(page.request, book.id, { assignedEditorId: 'staff_editor' });
+  await editBook(page.request, book.id, { assignedEditorId: 'user_editor' });
 
   await signIn(page.request, 'CONTENT_EDITOR');
   await open(page, '/dashboard/notifications');
@@ -33,7 +33,7 @@ test('an assigned book reaches the editor, unless they turned that off', async (
 
   await signIn(page.request, 'SUPER_ADMIN');
   const second = await createBook(page.request, unique('Quiet book'));
-  await editBook(page.request, second.id, { assignedEditorId: 'staff_editor' });
+  await editBook(page.request, second.id, { assignedEditorId: 'user_editor' });
   await signIn(page.request, 'CONTENT_EDITOR');
   await open(page, '/dashboard/notifications');
   await expect(page.getByText(second.title)).toHaveCount(0);
@@ -75,7 +75,7 @@ test('the bell opens recent notifications with actions', async ({ page }) => {
   });
   await signIn(page.request, 'CONTENT_EDITOR');
   const book = await createBook(page.request, title);
-  await editBook(page.request, book.id, { assignedEditorId: 'staff_admin' });
+  await editBook(page.request, book.id, { assignedEditorId: 'user_admin' });
 
   await signIn(page.request, 'SUPER_ADMIN');
   await open(page, '/dashboard/books');

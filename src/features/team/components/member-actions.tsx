@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { useStaff } from '@/features/auth/components/staff-provider';
+import { useUser } from '@/features/auth/components/user-provider';
 import { getErrorMessage } from '@/lib/api-error';
 import { teamMutations, teamQueries } from '../api/queries';
 import type { TeamMember } from '../api/types';
@@ -32,7 +32,7 @@ async function copyInvite(path: string) {
 }
 
 export function MemberActions({ member }: { member: TeamMember }) {
-  const me = useStaff();
+  const me = useUser();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const name = member.name ?? member.email;

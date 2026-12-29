@@ -16,7 +16,7 @@ export const userQueries = {
   list: (filters: UserFilters) =>
     queryOptions({
       queryKey: [...userQueries.all(), 'list', filters] as const,
-      queryFn: () => getUsers(filters)
+      queryFn: ({ signal }) => getUsers(filters, signal)
     }),
   detail: (id: string) =>
     queryOptions({

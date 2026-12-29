@@ -7,7 +7,7 @@ export const teamQueries = {
   list: (filters: TeamFilters) =>
     queryOptions({
       queryKey: [...teamQueries.all(), 'list', filters] as const,
-      queryFn: () => getTeam(filters)
+      queryFn: ({ signal }) => getTeam(filters, signal)
     })
 };
 

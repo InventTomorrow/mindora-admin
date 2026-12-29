@@ -3,6 +3,7 @@ import type { BookFormValues } from '../schemas/book';
 
 export const toFormValues = (book: Book): BookFormValues => ({
   title: book.title,
+  coverUrl: book.coverUrl,
   subtitle: book.subtitle ?? '',
   authorIds: book.authors.map((author) => author.id),
   edition: book.edition ?? '',
@@ -20,6 +21,7 @@ export const toFormValues = (book: Book): BookFormValues => ({
 
 export const FIELD_LABELS: Record<keyof BookFormValues, string> = {
   title: 'title',
+  coverUrl: 'cover',
   subtitle: 'subtitle',
   authorIds: 'authors',
   edition: 'edition',

@@ -13,6 +13,10 @@ export const toSlug = (name: string) =>
 const emptyToNull = (value: string | null) => value || null;
 
 export const categoryInputSchema = z.object({
+  coverUrl: z
+    .url({ protocol: /^https?$/ })
+    .max(2048)
+    .nullish(),
   name: z.string().trim().min(2, 'Enter a name').max(60, 'Use 60 characters or fewer'),
   slug: z
     .string()

@@ -1,26 +1,26 @@
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
-import type { CSSProperties, ReactNode } from 'react';
 import KBar from '@/components/kbar';
 import AppSidebar from '@/components/layout/app-sidebar';
 import Header from '@/components/layout/header';
-import { UnsavedChangesDialog } from '@/components/unsaved-changes/dialog';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { getCurrentStaff } from '@/features/auth/api/data';
-import { StaffProvider } from '@/features/auth/components/staff-provider';
+import { UnsavedChangesDialog } from '@/components/unsaved-changes/dialog';
+import { getCurrentUser } from '@/features/auth/api/data';
+import { UserProvider } from '@/features/auth/components/user-provider';
 import { UploadDialog } from '@/features/imports/components/upload-dialog';
 import { UploadPanel } from '@/features/imports/components/upload-panel';
 import { can } from '@/lib/permissions';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import type { CSSProperties, ReactNode } from 'react';
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
-  const staff = await getCurrentStaff();
-  if (!staff) redirect('/auth/sign-in');
+  const user = await getCurrentUser();
+  if (!user) redirect('/auth/sign-in');
 
-  const canUpload = can(staff.role, 'books.manage');
+  const canUpload = can(user.role, 'books.manage');
   const sidebarState = (await cookies()).get('sidebar_state')?.value;
 
   return (
-    <StaffProvider staff={staff}>
+    <UserProvider user={user}>
       <KBar>
         {/* Fixed-height shell: the page is an inset panel with a single scroller. The 2.375rem
             icon rail leaves 12px either side of the 32px icons. */}
@@ -57,6 +57,6 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         {canUpload && <UploadDialog />}
         <UnsavedChangesDialog />
       </KBar>
-    </StaffProvider>
+    </UserProvider>
   );
 }

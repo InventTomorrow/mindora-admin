@@ -24,7 +24,7 @@ export function SubscriptionActions({
     ...subscriptionMutations.update(),
     onSuccess: (saved) =>
       toast.success(
-        saved.status === 'ENDING'
+        saved.status === 'ENDING' && periodEnd
           ? `${user.name}’s subscription ends on ${formatDay(periodEnd)}`
           : `${user.name}’s subscription carries on`
       ),
@@ -38,7 +38,7 @@ export function SubscriptionActions({
   });
 
   // Apple and Google only let the subscriber change theirs
-  if (biller === 'STORE' || status === 'ENDED') return null;
+  if (!periodEnd || biller === 'STORE' || status === 'ENDED') return null;
 
   if (status === 'ENDING') {
     return (

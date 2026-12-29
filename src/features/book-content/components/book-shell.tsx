@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import PageContainer from '@/components/layout/page-container';
-import { useCan, useStaff } from '@/features/auth/components/staff-provider';
+import { useCan, useUser } from '@/features/auth/components/user-provider';
 import { bookQueries } from '@/features/books/api/queries';
 import { ArchiveButton } from '@/features/books/components/archive-book';
 import { useBreadcrumbTitle } from '@/hooks/use-breadcrumbs';
@@ -34,7 +34,7 @@ export function BookShell({ id, children }: { id: string; children: ReactNode })
 
 function BookTabs({ bookId }: { bookId: string }) {
   const pathname = usePathname();
-  const { role } = useStaff();
+  const { role } = useUser();
   const { data: overview } = useQuery(contentQueries.overview(bookId));
   const current = useRef<HTMLAnchorElement>(null);
   const root = `/dashboard/books/${bookId}`;

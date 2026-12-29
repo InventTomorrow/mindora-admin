@@ -42,8 +42,9 @@ export const subscriptionColumns: ColumnDef<DataTableFeatures, Subscription>[] =
       <div className='min-w-0'>
         <p className='truncate'>{subscription.plan.name}</p>
         <p className='text-muted-foreground truncate text-sm'>
-          {formatMoney(subscription.price, subscription.currency)}{' '}
-          {INTERVAL_LABELS[subscription.interval]}
+          {subscription.price == null || !subscription.currency || !subscription.interval
+            ? 'Store pricing'
+            : `${formatMoney(subscription.price, subscription.currency)} ${INTERVAL_LABELS[subscription.interval]}`}
         </p>
       </div>
     ),

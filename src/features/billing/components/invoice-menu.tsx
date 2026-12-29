@@ -19,7 +19,7 @@ import { invoiceMutations, invoiceQueries } from '../api/queries';
 import type { Invoice } from '../api/types';
 import { canDeleteInvoice, canEditInvoice } from '../utils/invoice-rules';
 
-/** What staff do less often. Nothing shows when there is nothing left to do. */
+/** What users do less often. Nothing shows when there is nothing left to do. */
 export function InvoiceMenu({ invoice, onCancel }: { invoice: Invoice; onCancel: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();

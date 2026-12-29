@@ -1,5 +1,5 @@
-import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE } from '@/lib/session-cookie';
+import { NextResponse, type NextRequest } from 'next/server';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -17,7 +17,11 @@ export function proxy(request: NextRequest) {
   if (pathname.startsWith('/api/')) {
     if (SAFE_METHODS.has(request.method) || isSameOrigin(request)) return NextResponse.next();
     return NextResponse.json(
-      { code: 'ORIGIN_NOT_ALLOWED', statusCode: 403, message: 'This request isn’t allowed' },
+      {
+        code: 'ORIGIN_NOT_ALLOWED',
+        statusCode: 403,
+        message: 'This request isn’t allowed'
+      },
       { status: 403 }
     );
   }
@@ -33,5 +37,7 @@ export function proxy(request: NextRequest) {
 }
 
 // Next.js keeps only the first 10 MB of a request that passes through here, so uploads go around it.
-// They need no origin check: another site can't send a PUT with our cookie without our permission.
-export const config = { matcher: ['/dashboard/:path*', '/api/((?!mock-uploads/).*)'] };
+// Live file uploads check Origin in the route handler before streaming.
+export const config = {
+  matcher: ['/dashboard/:path*', '/api/((?!mock-uploads/|admin/imports/[^/]+/file$).*)']
+};

@@ -215,11 +215,11 @@ export const createContent = (updatedAt: string) =>
             value: sections[name],
             revision: 1,
             updatedAt,
-            updatedById: 'staff_editor',
-            writtenBy: 'STAFF',
+            updatedById: 'user_editor',
+            writtenBy: 'USER',
             isPlaceholder: false,
             // The other one is being rewritten after it was published
-            approval: bookId === 'book_1' ? { at: updatedAt, byId: 'staff_admin' } : null
+            approval: bookId === 'book_1' ? { at: updatedAt, byId: 'user_admin' } : null
           }
         ])
       ) as BookContentRecord

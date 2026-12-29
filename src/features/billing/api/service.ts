@@ -32,8 +32,8 @@ export const deletePlan = (id: string) =>
   apiClient<void>(`/admin/plans/${id}`, { method: 'DELETE' });
 export const getExchangeRates = () => apiClient<ExchangeRates>('/admin/exchange-rates');
 
-export const getSubscriptions = (filters: SubscriptionFilters) =>
-  apiClient<SubscriptionsResponse>(`/admin/subscriptions?${toSearchParams(filters)}`);
+export const getSubscriptions = (filters: SubscriptionFilters, signal?: AbortSignal) =>
+  apiClient<SubscriptionsResponse>(`/admin/subscriptions?${toSearchParams(filters)}`, { signal });
 export const createSubscription = (input: SubscriptionInput) =>
   post<Subscription>('/admin/subscriptions', input);
 export const updateSubscription = ({ id, ...input }: SubscriptionUpdateInput & { id: string }) =>
@@ -42,8 +42,8 @@ export const updateSubscription = ({ id, ...input }: SubscriptionUpdateInput & {
     body: JSON.stringify(input)
   });
 
-export const getInvoices = (filters: InvoiceFilters) =>
-  apiClient<InvoicesResponse>(`/admin/invoices?${toSearchParams(filters)}`);
+export const getInvoices = (filters: InvoiceFilters, signal?: AbortSignal) =>
+  apiClient<InvoicesResponse>(`/admin/invoices?${toSearchParams(filters)}`, { signal });
 export const getInvoice = (id: string) => apiClient<Invoice>(`/admin/invoices/${id}`);
 export const createInvoice = (input: InvoiceInput) => post<Invoice>('/admin/invoices', input);
 export const updateInvoice = ({ id, ...input }: InvoiceUpdateInput & { id: string }) =>

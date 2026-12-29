@@ -1,17 +1,17 @@
 import type { ChoiceCard } from '@/components/forms/fields/choice-cards-field';
 import type { StatusStyle } from '@/components/status-label';
-import { ROLE_DESCRIPTIONS, ROLE_LABELS, STAFF_ROLES } from '@/lib/permissions';
+import { ROLE_DESCRIPTIONS, ROLE_LABELS, USER_ROLES } from '@/lib/permissions';
 import { MEMBER_STATUSES, type MemberStatus } from '../api/types';
 
 export const TEAM_FACETS = ['role', 'status'] as const;
 
-export const ROLE_CARDS: ChoiceCard[] = STAFF_ROLES.map((role) => ({
+export const ROLE_CARDS: ChoiceCard[] = USER_ROLES.map((role) => ({
   value: role,
   label: ROLE_LABELS[role],
   description: ROLE_DESCRIPTIONS[role]
 }));
 
-export const ROLE_OPTIONS = STAFF_ROLES.map((value) => ({ value, label: ROLE_LABELS[value] }));
+export const ROLE_OPTIONS = USER_ROLES.map((value) => ({ value, label: ROLE_LABELS[value] }));
 
 export const MEMBER_STATUS: Record<MemberStatus, StatusStyle> = {
   ACTIVE: { label: 'Active', icon: 'circleCheck', tone: 'success' },

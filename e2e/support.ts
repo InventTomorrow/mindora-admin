@@ -1,11 +1,14 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
-import type { StaffRole } from '../src/lib/permissions';
+import type { UserRole } from '../src/lib/permissions';
 
 const origin = 'http://localhost:3001';
 
-export async function signIn(request: APIRequestContext, role: StaffRole) {
+export async function signIn(request: APIRequestContext, role: UserRole) {
   const response = await request.post('/api/auth/sign-in', { data: { role }, headers: { origin } });
   expect(response.ok()).toBe(true);
+  const user = await response.json();
+  expect(user).toMatchObject({ id: expect.any(String), role });
+  expect(user).not.toHaveProperty('token');
 }
 
 /** Calls the backend the way the browser does, to set up records a test needs. */

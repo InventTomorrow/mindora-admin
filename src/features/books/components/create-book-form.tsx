@@ -3,7 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import { ImageUpload } from '@/features/images/components/image-upload';
 import { Icons } from '@/components/icons';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
@@ -24,6 +26,7 @@ import { DuplicateDialog, getDuplicates } from './duplicate-dialog';
 const EMPTY: BookCreateValues = {
   intake: 'TITLE_AUTHOR',
   title: '',
+  coverUrl: null,
   authorIds: [],
   edition: '',
   isbn: '',
@@ -34,6 +37,7 @@ const EMPTY: BookCreateValues = {
 export function CreateBookForm() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [uploading, setUploading] = useState(false);
   const { data: categories = [] } = useQuery(categoryQueries.list());
   const mutation = useMutation({
     ...bookMutations.create(),
@@ -63,7 +67,7 @@ export function CreateBookForm() {
       className='max-w-3xl'
       onSubmit={(e) => {
         e.preventDefault();
-        void form.handleSubmit();
+        if (!uploading) void form.handleSubmit();
       }}
     >
       <form.Subscribe selector={(state) => !state.isDefaultValue && !mutation.isSuccess}>
@@ -84,6 +88,18 @@ export function CreateBookForm() {
           <form.AppField
             name='title'
             children={(field) => <field.TextField label='Title' required autoComplete='off' />}
+          />
+          <form.Field
+            name='coverUrl'
+            children={(field) => (
+              <ImageUpload
+                label='Book cover'
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBusyChange={setUploading}
+                disabled={mutation.isPending}
+              />
+            )}
           />
           <form.AppField name='authorIds' mode='array' children={() => <AuthorsField />} />
           <div className='grid gap-5 sm:grid-cols-2'>
@@ -133,7 +149,9 @@ export function CreateBookForm() {
         )}
         <div className='flex flex-wrap gap-2'>
           <form.AppForm>
-            <form.SubmitButton loadingLabel='Adding book'>Add book</form.SubmitButton>
+            <form.SubmitButton disabled={uploading} loadingLabel='Adding book'>
+              Add book
+            </form.SubmitButton>
           </form.AppForm>
           <Link href='/dashboard/books' className={cn(buttonVariants({ variant: 'outline' }))}>
             Cancel

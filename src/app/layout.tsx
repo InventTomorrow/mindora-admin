@@ -1,17 +1,17 @@
-import type { Metadata, Viewport } from 'next';
-import { NuqsAdapter } from 'nuqs/adapters/next/app';
-import type { ReactNode } from 'react';
 import { PageLoader } from '@/components/layout/page-loader';
 import Providers from '@/components/layout/providers';
 import { Splash } from '@/components/layout/splash';
 import { fontSans } from '@/components/themes/font.config';
 import { Toaster } from '@/components/ui/sonner';
+import type { Metadata, Viewport } from 'next';
+import { NuqsAdapter } from 'nuqs/adapters/next/app';
+import type { ReactNode } from 'react';
 import '../styles/globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'Mindora Admin', template: '%s | Mindora Admin' },
   description: 'Create, review and publish Mindora’s visual book experiences.',
-  // Staff only: nothing here belongs in search results
+  // Dashboard users only: nothing here belongs in search results
   robots: { index: false, follow: false }
 };
 

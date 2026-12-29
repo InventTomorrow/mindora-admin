@@ -145,9 +145,11 @@ function Footer({ number, billingEmail }: { number: string; billingEmail: string
         </View>
         <View style={[styles.item, styles.right]}>
           <Text style={styles.strong}>{INVOICE_THANKS}</Text>
-          <Text style={styles.muted}>
-            {invoiceHelp(number)} {billingEmail}
-          </Text>
+          {billingEmail ? (
+            <Text style={styles.muted}>
+              {invoiceHelp(number)} {billingEmail}
+            </Text>
+          ) : null}
           <Text
             style={styles.muted}
             render={({ pageNumber, totalPages }) =>

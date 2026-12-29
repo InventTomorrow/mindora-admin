@@ -14,7 +14,7 @@ export const authorQueries = {
   list: (filters: AuthorFilters) =>
     queryOptions({
       queryKey: [...authorQueries.all(), 'list', filters] as const,
-      queryFn: () => getAuthors(filters)
+      queryFn: ({ signal }) => getAuthors(filters, signal)
     }),
   detail: (id: string) =>
     queryOptions({

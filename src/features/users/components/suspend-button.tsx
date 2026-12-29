@@ -71,7 +71,7 @@ export function SuspendButton({ user }: { user: UserDetail }) {
             onChange={(event) => setReason(event.target.value)}
           />
           <FieldDescription id='suspend-reason-help'>
-            Optional. Only staff can see it.
+            Optional. Only dashboard users can see it.
           </FieldDescription>
         </Field>
       </ConfirmDialog>

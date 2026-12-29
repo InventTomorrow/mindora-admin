@@ -15,8 +15,13 @@
   animation: splash-leave 300ms ease-in 1.2s forwards;
 }
 
-[data-splash='seen'] .splash {
+[data-splash='seen'] .splash:not(.splash-loading) {
   display: none;
+}
+
+.splash-loading {
+  animation: none;
+  pointer-events: auto;
 }
 
 /* The book draws itself: outline first, then the spine and the lines of text */

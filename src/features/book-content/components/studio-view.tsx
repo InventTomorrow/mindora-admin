@@ -11,7 +11,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { Spinner } from '@/components/ui/spinner';
 import { UnsavedChangesWarning } from '@/components/unsaved-changes/store';
-import { useCan } from '@/features/auth/components/staff-provider';
+import { useCan } from '@/features/auth/components/user-provider';
 import {
   experienceDraftSchema,
   type ExperienceDraft

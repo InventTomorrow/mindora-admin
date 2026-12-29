@@ -23,9 +23,10 @@ test('invite someone, have them join, change their role and deactivate them', as
   await open(visitor, `http://localhost:3001${items[0].previewInvitePath}`);
   const name = unique('Ada');
   await visitor.getByLabel('Full name').fill(name);
-  await visitor.getByLabel('Password').fill('a long enough password');
-  await visitor.getByRole('button', { name: 'Create account' }).click();
-  await expect(visitor).toHaveURL(/\/dashboard\/books$/);
+  await visitor.getByLabel('New password').fill('a long enough password');
+  await visitor.getByLabel('Confirm password').fill('a long enough password');
+  await visitor.getByRole('button', { name: 'Set password and join' }).click();
+  await expect(visitor).toHaveURL(/\/dashboard\/overview$/);
 
   await open(page, `/dashboard/team?name=${encodeURIComponent(name)}`);
   const actions = page.getByRole('button', { name: `Actions for ${name}` });

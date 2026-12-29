@@ -17,7 +17,7 @@ export const bookQueries = {
   list: (filters: BookFilters) =>
     queryOptions({
       queryKey: [...bookQueries.all(), 'list', filters] as const,
-      queryFn: () => getBooks(filters)
+      queryFn: ({ signal }) => getBooks(filters, signal)
     }),
   detail: (id: string) =>
     queryOptions({

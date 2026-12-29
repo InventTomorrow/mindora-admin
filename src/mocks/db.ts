@@ -6,28 +6,28 @@ import type { SectionName, SectionValues } from '@/features/book-content/schemas
 import type { Preferences } from '@/features/account/schemas/account';
 import type { BookImport } from '@/features/imports/api/types';
 import type { Invoice, Plan, Subscription } from '@/features/billing/api/types';
-import type { StaffNotification } from '@/features/notifications/api/types';
+import type { UserNotification } from '@/features/notifications/api/types';
 import type { ReviewStatus } from '@/features/reviews/api/types';
 import type { Settings } from '@/features/settings/schemas/settings';
 import type { MemberStatus } from '@/features/team/api/types';
 import type { Channel } from '@/lib/channels';
-import type { StaffRole } from '@/lib/permissions';
+import type { UserRole } from '@/lib/permissions';
 import { createBilling } from './seed-billing';
 import { createContent, createReviews } from './seed-content';
 import {
   SEED_AUTHOR_PROFILES,
   SEED_NOTIFICATIONS,
   SEED_BOOKS,
-  SEED_STAFF,
+  SEED_ADMIN_USERS,
   SEED_TAGS,
   SEED_TAXONOMY
 } from './seed';
 
-export type StaffRecord = {
+export type AdminUserRecord = {
   id: string;
   name: string | null;
   email: string;
-  role: StaffRole;
+  role: UserRole;
   status: MemberStatus;
   lastActiveAt: string | null;
 };
@@ -85,7 +85,7 @@ export type SectionRecord<S extends SectionName = SectionName> = {
   revision: number;
   updatedAt: string;
   updatedById: string | null;
-  writtenBy: 'AI' | 'STAFF';
+  writtenBy: 'AI' | 'USER';
   /** Written by the stand-in for the AI, so the words aren't about the book. */
   isPlaceholder: boolean;
   /** Gone as soon as someone changes the part. */
@@ -97,7 +97,7 @@ export type ImportRecord = Pick<
   BookImport,
   'id' | 'fileName' | 'size' | 'status' | 'duplicateOf' | 'error' | 'createdAt'
 > & {
-  staffId: string;
+  userId: string;
   received: { size: number; isGenuine: boolean } | null;
   bookId: string | null;
   queuedAt: number;
@@ -131,7 +131,10 @@ export type UserRecord = {
 
 export type PlanRecord = Omit<Plan, 'subscriberCount'>;
 
-export type SubscriptionRecord = Omit<Subscription, 'user' | 'plan'> & {
+// All fixture subscriptions include a full price and period.
+export type SubscriptionRecord = {
+  [K in Exclude<keyof Subscription, 'user' | 'plan'>]: NonNullable<Subscription[K]>;
+} & {
   userId: string;
   planId: string;
   /** Full periods already behind it, counted from `startedOn`. */
@@ -146,7 +149,7 @@ export type InvoiceRecord = Omit<Invoice, 'user' | 'isOverdue' | 'total'> & {
   overdueReported: boolean;
 };
 
-export type NotificationRecord = StaffNotification & { staffId: string };
+export type NotificationRecord = UserNotification & { userId: string };
 
 export type MockDb = {
   users: UserRecord[];
@@ -156,8 +159,8 @@ export type MockDb = {
   settings: Settings;
   notifications: NotificationRecord[];
   preferences: Map<string, Preferences>;
-  staff: StaffRecord[];
-  sessions: Map<string, { staffId: string; expiresAt: string }>;
+  adminUsers: AdminUserRecord[];
+  sessions: Map<string, { userId: string; expiresAt: string }>;
   invites: Map<string, string>;
   categories: CategoryRecord[];
   tags: TagRecord[];
@@ -165,11 +168,12 @@ export type MockDb = {
   books: BookRecord[];
   content: Map<string, BookContentRecord>;
   imports: ImportRecord[];
+  images: Map<string, { owner: string; size: number; bytes?: Uint8Array<ArrayBuffer> }>;
   reviews: ReviewRecord[];
 };
 
 /** Raise it when records change shape, so a running dev server starts again from the seed. */
-const VERSION = 4;
+const VERSION = 6;
 
 // Dev reloads modules on every edit; the store has to outlive them
 const globalStore = globalThis as typeof globalThis & {
@@ -223,7 +227,7 @@ function createDb(): MockDb {
   ]);
 
   const books = SEED_BOOKS.map(
-    ({ main, authors, also = [], tags = [], editor = 'staff_editor', ...book }, i): BookRecord => ({
+    ({ main, authors, also = [], tags = [], editor = 'user_editor', ...book }, i): BookRecord => ({
       subtitle: null,
       edition: null,
       isbn: null,
@@ -247,7 +251,7 @@ function createDb(): MockDb {
       revision: 1 + (i % 4),
       createdAt: hoursAgo(900 - i * 20),
       updatedAt: hoursAgo(1 + i * 9),
-      updatedById: i % 3 ? 'staff_editor' : 'staff_admin'
+      updatedById: i % 3 ? 'user_editor' : 'user_admin'
     })
   );
 
@@ -255,12 +259,12 @@ function createDb(): MockDb {
     ...createBilling(),
     notifications: createNotifications(),
     preferences: new Map(),
-    staff: SEED_STAFF.map((person, i) => ({
+    adminUsers: SEED_ADMIN_USERS.map((person, i) => ({
       ...person,
       lastActiveAt: person.status === 'INVITED' ? null : hoursAgo(i * 26 + 1)
     })),
     sessions: new Map(),
-    invites: new Map([[randomUUID(), 'staff_invited']]),
+    invites: new Map([[randomUUID(), 'user_invited']]),
     categories,
     authors: [...new Set(SEED_BOOKS.flatMap((book) => book.authors))].map((name, i) => ({
       id: authorId(name),
@@ -274,6 +278,7 @@ function createDb(): MockDb {
     books,
     content: createContent(hoursAgo(30)),
     imports: [],
+    images: new Map(),
     reviews: createReviews(hoursAgo)
   };
 }

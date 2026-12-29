@@ -11,7 +11,7 @@ export type UserStatus = (typeof USER_STATUSES)[number];
 export const USER_PLANS = ['FREE', 'PREMIUM'] as const;
 export type UserPlan = (typeof USER_PLANS)[number];
 
-/** Someone who reads in the mobile app. Staff are in features/team. */
+/** Someone who reads in the mobile app. Dashboard users are in features/team. */
 export type User = {
   id: string;
   name: string;
@@ -28,6 +28,7 @@ export type User = {
 };
 
 export type UserDetail = User & {
+  emailSent?: boolean;
   suspension: { reason: string | null; at: string } | null;
   subscription: Subscription | null;
   invoices: Invoice[];

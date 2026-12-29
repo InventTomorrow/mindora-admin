@@ -12,6 +12,12 @@ export function useMarkRead() {
     ...notificationMutations.markRead(),
     onError: (error) =>
       toast.error(getErrorMessage(error, 'Couldn’t mark that as read. Try again.')),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: notificationQueries.all() })
+    onSuccess: async (result) => {
+      // A poll started before this write could replace the new count with a stale one.
+      const { queryKey } = notificationQueries.unreadCount();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, result);
+      return queryClient.invalidateQueries({ queryKey: [...notificationQueries.all(), 'list'] });
+    }
   });
 }

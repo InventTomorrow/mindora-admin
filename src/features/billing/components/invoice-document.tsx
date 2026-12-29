@@ -115,9 +115,11 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
         </figure>
         <div className='text-sm sm:text-right'>
           <p className='font-medium'>{INVOICE_THANKS}</p>
-          <p className='text-muted-foreground'>
-            {invoiceHelp(number)} <span className='break-words'>{settings.billingEmail}</span>
-          </p>
+          {settings.billingEmail && (
+            <p className='text-muted-foreground'>
+              {invoiceHelp(number)} <span className='break-words'>{settings.billingEmail}</span>
+            </p>
+          )}
         </div>
       </footer>
     </article>

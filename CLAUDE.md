@@ -1,6 +1,6 @@
 # Mindora admin
 
-The studio where staff turn books into cards, summaries, flashcards and quizzes for the mobile app. Next.js 16, React 19, TypeScript, Tailwind v4, shadcn/ui on Base UI, TanStack Query, Table and Form, nuqs, Zod, Bun.
+The studio where users turn books into cards, summaries, flashcards and quizzes for the mobile app. Next.js 16, React 19, TypeScript, Tailwind v4, shadcn/ui on Base UI, TanStack Query, Table and Form, nuqs, Zod, Bun.
 
 This file overrides the root `CLAUDE.md` for folder structure, and `AGENTS.md` where they differ. `AGENTS.md` and the other files in `docs/` still describe the starter kit. What's left to build is in `pending-tasks.md` in the folder above this repository.
 

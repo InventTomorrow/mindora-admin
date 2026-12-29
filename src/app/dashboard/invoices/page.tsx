@@ -16,7 +16,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<'/dashboa
   return (
     <PageContainer
       pageTitle='Invoices'
-      pageDescription='Every invoice, whether staff made it or a subscription period ended.'
+      pageDescription='Invoices created by dashboard users or generated automatically for subscriptions.'
       pageHeaderAction={<CreateInvoiceLink />}
     >
       <InvoiceListing />

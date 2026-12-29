@@ -1,4 +1,4 @@
-import type { StaffRole } from '@/lib/permissions';
+import type { UserRole } from '@/lib/permissions';
 import type { Paginated } from '@/lib/api-types';
 
 export const MEMBER_STATUSES = ['ACTIVE', 'INVITED', 'DEACTIVATED'] as const;
@@ -9,10 +9,12 @@ export type TeamMember = {
   /** Null until an invited person sets up their account. */
   name: string | null;
   email: string;
-  role: StaffRole;
+  role: UserRole;
   status: MemberStatus;
   lastActiveAt: string | null;
   activeSessions: number;
+  /** Shown once when email delivery is unavailable. */
+  invitePath?: string;
   /** Mock backend only: stands in for the invite email. */
   previewInvitePath?: string;
 };
@@ -27,4 +29,4 @@ export type TeamFilters = {
 };
 
 export type TeamResponse = Paginated<TeamMember>;
-export type MemberUpdate = { role?: StaffRole; status?: 'ACTIVE' | 'DEACTIVATED' };
+export type MemberUpdate = { role?: UserRole; status?: 'ACTIVE' | 'DEACTIVATED' };

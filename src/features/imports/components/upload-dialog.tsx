@@ -51,8 +51,8 @@ export function UploadDialog() {
         <DialogHeader>
           <DialogTitle>Upload books</DialogTitle>
           <DialogDescription>
-            The AI reads each book and drafts its details, summary, visual cards, flashcards and
-            quiz. Nothing reaches readers until it’s approved.
+            Each file creates a private draft. Check the title and author, then add the summary,
+            visual cards, flashcards and quiz.
           </DialogDescription>
         </DialogHeader>
         <UploadForm onDone={close} />

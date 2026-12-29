@@ -3,8 +3,11 @@
 import { create } from 'zustand';
 import { getErrorMessage } from '@/lib/api-error';
 import { getQueryClient } from '@/lib/query-client';
+import { bookQueries } from '@/features/books/api/queries';
+import { authorQueries } from '@/features/authors/api/queries';
 import { importQueries } from '../api/queries';
-import { completeImport, removeImport, sendFile, startImport } from '../api/service';
+import { sendFile } from '@/lib/send-file';
+import { completeImport, removeImport, startImport } from '../api/service';
 
 /** A file this tab is sending. Once it has arrived, the server's list takes over. */
 export type Upload = {
@@ -69,6 +72,8 @@ async function send({ id, file }: Upload) {
     await sendFile(started.upload, file, { signal, onProgress: (sent) => update(id, { sent }) });
     await completeImport(importId, signal);
     // First the server's row, then this one goes, so it never blinks out in between
+    void getQueryClient().invalidateQueries({ queryKey: bookQueries.all() });
+    void getQueryClient().invalidateQueries({ queryKey: authorQueries.all() });
     await refresh();
     drop(id);
   } catch (error) {

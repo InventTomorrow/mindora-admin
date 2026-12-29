@@ -44,7 +44,7 @@ export const subscriptionQueries = {
   list: (filters: SubscriptionFilters) =>
     queryOptions({
       queryKey: [...subscriptionQueries.all(), 'list', filters] as const,
-      queryFn: () => getSubscriptions(filters)
+      queryFn: ({ signal }) => getSubscriptions(filters, signal)
     })
 };
 
@@ -58,7 +58,7 @@ export const invoiceQueries = {
   list: (filters: InvoiceFilters) =>
     queryOptions({
       queryKey: [...invoiceQueries.all(), 'list', filters] as const,
-      queryFn: () => getInvoices(filters)
+      queryFn: ({ signal }) => getInvoices(filters, signal)
     }),
   detail: (id: string) =>
     queryOptions({

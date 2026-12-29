@@ -4,7 +4,7 @@ import { extensionOf } from '@/features/imports/schemas/import';
 import { readFileName } from '@/features/imports/utils/book-name';
 import { getDb, newId, type ImportRecord, type SectionRecord } from './db';
 import { writeDraft } from './draft-writer';
-import { notifyStaff } from './notify-staff';
+import { notifyUsers } from './notify-users';
 
 /**
  * Stands in for the server's upload storage, job queue and AI. Nothing runs in the background:
@@ -99,14 +99,14 @@ export function enqueue(item: ImportRecord) {
     primaryCategoryId: null,
     secondaryCategoryIds: [],
     tagIds: [],
-    assignedEditorId: item.staffId,
+    assignedEditorId: item.userId,
     hasEvidence: true,
     // An Editor says they have the rights; a Super Admin's word settles it
-    hasRights: db.staff.find(({ id }) => id === item.staffId)?.role === 'SUPER_ADMIN',
+    hasRights: db.adminUsers.find(({ id }) => id === item.userId)?.role === 'SUPER_ADMIN',
     revision: 1,
     createdAt: now,
     updatedAt: now,
-    updatedById: item.staffId
+    updatedById: item.userId
   });
   Object.assign(item, {
     status: 'QUEUED',
@@ -200,14 +200,14 @@ function finish(item: ImportRecord, at: number) {
     updatedAt: iso(at),
     updatedById: null
   });
-  notifyStaff(
+  notifyUsers(
     {
       topic: 'BOOKS',
       title: `${book.title} is ready to check`,
       body: 'The AI wrote a draft of every part. Read it and correct it before it’s approved.',
       href: `/dashboard/books/${book.id}/visual-summary`
     },
-    { to: item.staffId }
+    { to: item.userId }
   );
 }
 

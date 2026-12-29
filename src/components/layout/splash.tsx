@@ -15,10 +15,28 @@ export function Splash() {
         // oxlint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: ONCE_PER_TAB }}
       />
-      <div className='splash' aria-hidden='true'>
-        <BrandMark className='size-20 rounded-[22px]' />
-        <p>Mindora Admin</p>
-      </div>
+      <SplashScreen />
     </>
+  );
+}
+
+/** The sign-in transition lasts until the next document replaces the form. */
+export function SplashScreen({ loading = false }: { loading?: boolean }) {
+  return (
+    <div
+      className={loading ? 'splash splash-loading' : 'splash'}
+      role={loading ? 'status' : undefined}
+      aria-label={loading ? 'Loading dashboard' : undefined}
+      aria-hidden={!loading}
+    >
+      <BrandMark className='size-20 rounded-[22px]' />
+      <p>Mindora Admin</p>
+      {loading && (
+        <span
+          aria-hidden='true'
+          className='border-muted-foreground/25 border-t-foreground size-5 rounded-full border-2 motion-safe:animate-spin'
+        />
+      )}
+    </div>
   );
 }

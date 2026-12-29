@@ -3,7 +3,7 @@ import { addDays, addMonths, formatDay, today, type CalendarDate } from '@/lib/c
 import { resolveChannels, type NotifyChoice } from '@/lib/channels';
 import { formatMoney } from '@/lib/money';
 import { getDb, newId, type InvoiceRecord, type PlanRecord, type SubscriptionRecord } from './db';
-import { notifyStaff } from './notify-staff';
+import { notifyUsers } from './notify-users';
 
 export const totalOf = ({ lines }: Pick<InvoiceRecord, 'lines'>) =>
   lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
@@ -98,7 +98,7 @@ function billPeriod(subscription: SubscriptionRecord, issuedOn: CalendarDate) {
   };
   db.invoices.push(invoice);
   notifyReader(invoice, db.settings.automaticNotify, 'INVOICE');
-  notifyStaff({
+  notifyUsers({
     topic: 'BILLING',
     title: `${invoice.number} created automatically`,
     body: `${formatMoney(price, currency)} for ${userRef(userId).name}’s subscription`,
@@ -137,7 +137,7 @@ export function runBilling() {
   for (const invoice of db.invoices) {
     if (!isOverdue(invoice) || invoice.overdueReported) continue;
     invoice.overdueReported = true;
-    notifyStaff({
+    notifyUsers({
       topic: 'BILLING',
       title: `${invoice.number} is overdue`,
       body: `${userRef(invoice.userId).name} owes ${formatMoney(totalOf(invoice), invoice.currency)}`,

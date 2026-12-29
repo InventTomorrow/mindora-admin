@@ -1,7 +1,9 @@
 'use client';
 
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import { ImageUpload } from '@/features/images/components/image-upload';
 import { Icons } from '@/components/icons';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -73,6 +75,7 @@ function CategoryForm({
   onDone: () => void;
 }) {
   const queryClient = useQueryClient();
+  const [uploading, setUploading] = useState(false);
   const hasChildren = categories.some((c) => c.parentId === category?.id);
   const parentOptions = categories
     .filter((c) => c.parentId === null && c.id !== category?.id && c.status !== 'ARCHIVED')
@@ -93,6 +96,7 @@ function CategoryForm({
 
   const defaultValues: CategoryFormValues = {
     name: category?.name ?? '',
+    coverUrl: category?.coverUrl ?? null,
     slug: category?.slug ?? '',
     description: category?.description ?? '',
     icon: category?.icon ?? '',
@@ -112,7 +116,7 @@ function CategoryForm({
       className='flex h-full min-h-0 flex-col'
       onSubmit={(e) => {
         e.preventDefault();
-        void form.handleSubmit();
+        if (!uploading) void form.handleSubmit();
       }}
     >
       <SheetHeader>
@@ -187,6 +191,18 @@ function CategoryForm({
             />
           )}
         />
+        <form.Field
+          name='coverUrl'
+          children={(field) => (
+            <ImageUpload
+              label='Category cover'
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBusyChange={setUploading}
+              disabled={mutation.isPending}
+            />
+          )}
+        />
         <form.Subscribe selector={(state) => !state.values.parentId}>
           {(isTopLevel) =>
             isTopLevel && <form.AppField name='icon' children={() => <IconField />} />
@@ -196,7 +212,7 @@ function CategoryForm({
       <SheetFooter className='flex-row justify-end border-t'>
         <SheetClose render={<Button variant='outline' />}>Cancel</SheetClose>
         <form.AppForm>
-          <form.SubmitButton loadingLabel='Saving'>
+          <form.SubmitButton disabled={uploading} loadingLabel='Saving'>
             {category ? 'Save changes' : 'Add category'}
           </form.SubmitButton>
         </form.AppForm>

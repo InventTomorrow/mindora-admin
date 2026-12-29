@@ -65,12 +65,12 @@ export type Subscription = {
   /** ENDING: cancelled, and runs until the period is over. */
   status: SubscriptionStatus;
   /** What this reader pays. Fixed when they subscribed; later plan prices don't change it. */
-  price: number;
-  currency: Currency;
-  interval: PlanInterval;
-  startedOn: CalendarDate;
-  periodStart: CalendarDate;
-  periodEnd: CalendarDate;
+  price: number | null;
+  currency: Currency | null;
+  interval: PlanInterval | null;
+  startedOn: CalendarDate | null;
+  periodStart: CalendarDate | null;
+  periodEnd: CalendarDate | null;
 };
 
 export const INVOICE_STATUSES = ['UNPAID', 'PAID', 'CANCELLED'] as const;
@@ -78,7 +78,7 @@ export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 
 export type InvoiceLine = { description: string; quantity: number; unitPrice: number };
 
-/** ONLINE is set when the reader pays in the app. The rest are recorded by staff. */
+/** ONLINE is set when the reader pays in the app. Dashboard users record the rest. */
 export const MANUAL_PAYMENT_METHODS = ['BANK_TRANSFER', 'CASH', 'CARD', 'OTHER'] as const;
 export type PaymentMethod = 'ONLINE' | (typeof MANUAL_PAYMENT_METHODS)[number];
 

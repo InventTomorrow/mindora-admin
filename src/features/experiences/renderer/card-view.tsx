@@ -36,7 +36,16 @@ export function CardView({
 }: Response & { card: CardViewData; style?: CSSProperties }) {
   const { background, radius, spacing } = useCardTheme();
   const { visual } = card;
-  const image = visual && IMAGE_URL.test(visual.url) && <CardImage key={visual.url} {...visual} />;
+  // Permit local uploads in the development preview. Publishing still requires HTTPS.
+  const localImage =
+    process.env.NODE_ENV === 'development' &&
+    visual &&
+    /^http:\/\/localhost:\d+\/api\/(?:mock-uploads|v1\/images)\/[a-f0-9-]+(?:\.webp)?$/i.test(
+      visual.url
+    );
+  const image = visual && (IMAGE_URL.test(visual.url) || localImage) && (
+    <CardImage key={visual.url} {...visual} />
+  );
   return (
     <div
       className={cardFont.className}

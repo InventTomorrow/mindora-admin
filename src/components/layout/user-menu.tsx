@@ -21,11 +21,11 @@ import {
   useSidebar
 } from '@/components/ui/sidebar';
 import { signOut } from '@/features/auth/api/service';
-import { useStaff } from '@/features/auth/components/staff-provider';
+import { useUser } from '@/features/auth/components/user-provider';
 import { ROLE_LABELS } from '@/lib/permissions';
 
 export function UserMenu() {
-  const staff = useStaff();
+  const user = useUser();
   const { setOpenMobile } = useSidebar();
   const closeMobileNav = () => setOpenMobile(false);
   const signOutMutation = useMutation({
@@ -41,18 +41,18 @@ export function UserMenu() {
         <DropdownMenu>
           <DropdownMenuTrigger render={<SidebarMenuButton size='lg' />}>
             <span className='sr-only'>Account: </span>
-            <PersonAvatar name={staff.name} />
+            <PersonAvatar name={user.name} />
             <span className='grid flex-1 text-left leading-tight'>
-              <span className='truncate text-sm font-medium'>{staff.name}</span>
+              <span className='truncate text-sm font-medium'>{user.name}</span>
               <span className='text-muted-foreground truncate text-xs'>
-                {ROLE_LABELS[staff.role]}
+                {ROLE_LABELS[user.role]}
               </span>
             </span>
             <Icons.chevronsUpDown className='text-muted-foreground ml-auto' />
           </DropdownMenuTrigger>
           <DropdownMenuContent side='top' align='start' className='min-w-56'>
             <DropdownMenuGroup>
-              <DropdownMenuLabel className='truncate font-normal'>{staff.email}</DropdownMenuLabel>
+              <DropdownMenuLabel className='truncate font-normal'>{user.email}</DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem render={<Link href='/dashboard/profile' />} onClick={closeMobileNav}>
