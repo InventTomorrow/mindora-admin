@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Icons } from '@/components/icons';
@@ -12,6 +12,38 @@ import { bookMutations, bookQueries } from '../api/queries';
 import type { Book } from '../api/types';
 
 export function ArchiveButton({ book }: { book: Book }) {
+  return (
+    <BookArchiveActions book={book}>
+      {({ canArchive, canRestore, askToArchive, restore, restoring }) =>
+        canRestore ? (
+          <LoadingButton loading={restoring} onClick={restore}>
+            <Icons.restore /> Restore
+          </LoadingButton>
+        ) : canArchive ? (
+          <LoadingButton variant='outline' onClick={askToArchive}>
+            <Icons.archive /> Archive
+          </LoadingButton>
+        ) : null
+      }
+    </BookArchiveActions>
+  );
+}
+
+export function BookArchiveActions({
+  book,
+  onStatusChange,
+  children
+}: {
+  book: Book;
+  onStatusChange?: () => void;
+  children: (actions: {
+    canArchive: boolean;
+    canRestore: boolean;
+    askToArchive: () => void;
+    restore: () => void;
+    restoring: boolean;
+  }) => ReactNode;
+}) {
   const queryClient = useQueryClient();
   const [isAsking, setIsAsking] = useState(false);
   const settle = {
@@ -19,8 +51,10 @@ export function ArchiveButton({ book }: { book: Book }) {
       toast.error(getErrorMessage(error, `Couldn’t change ${book.title}. Try again.`)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: bookQueries.all() })
   };
-  const keep = (saved: Book) =>
+  const keep = (saved: Book) => {
     queryClient.setQueryData(bookQueries.detail(saved.id).queryKey, saved);
+    onStatusChange?.();
+  };
 
   const archive = useMutation({
     ...bookMutations.archive(),
@@ -36,34 +70,34 @@ export function ArchiveButton({ book }: { book: Book }) {
     ...settle,
     onSuccess: (saved) => {
       keep(saved);
-      toast.success(`${saved.title} restored as a draft`);
+      toast.success(
+        saved.status === 'DRAFT' ? `${saved.title} restored as a draft` : `${saved.title} restored`
+      );
     }
   });
 
-  if (book.status === 'ARCHIVED') {
-    return (
-      <LoadingButton loading={restore.isPending} onClick={() => restore.mutate(book.id)}>
-        <Icons.restore /> Restore
-      </LoadingButton>
-    );
-  }
-  // The server refuses these until the book is unpublished or the job ends
-  if (book.status === 'PUBLISHED' || book.status === 'GENERATING') return null;
-
+  const canRestore = book.status === 'ARCHIVED';
+  const canArchive = !canRestore && book.status !== 'PUBLISHED' && book.status !== 'GENERATING';
   return (
     <>
-      <LoadingButton variant='outline' onClick={() => leavePage(() => setIsAsking(true))}>
-        <Icons.archive /> Archive
-      </LoadingButton>
-      <ConfirmDialog
-        open={isAsking}
-        onOpenChange={setIsAsking}
-        title={`Archive ${book.title}?`}
-        description='It leaves the library list and can’t be edited or published. You can restore it at any time.'
-        confirmLabel='Archive'
-        loading={archive.isPending}
-        onConfirm={() => archive.mutate(book.id)}
-      />
+      {children({
+        canArchive,
+        canRestore,
+        askToArchive: () => leavePage(() => setIsAsking(true)),
+        restore: () => restore.mutate(book.id),
+        restoring: restore.isPending
+      })}
+      {isAsking && canArchive && (
+        <ConfirmDialog
+          open
+          onOpenChange={setIsAsking}
+          title={`Archive ${book.title}?`}
+          description='The book leaves the library list. You can restore it from the Archived filter.'
+          confirmLabel='Archive'
+          loading={archive.isPending}
+          onConfirm={() => archive.mutate(book.id)}
+        />
+      )}
     </>
   );
 }

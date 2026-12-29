@@ -1,4 +1,5 @@
 import { plural } from '@/lib/plural';
+import { bookPath } from '@/lib/catalog-paths';
 import type { BookImport, ImportStage } from '../api/types';
 import type { Upload } from '../store/uploads';
 import { readFileName } from './book-name';
@@ -23,6 +24,7 @@ export type UploadRow = {
   progress: number | null;
   canRetry: boolean;
   bookId: string | null;
+  bookPath?: string;
   duplicateTitle: string | null;
 };
 
@@ -79,6 +81,7 @@ function fromServer(item: BookImport): UploadRow {
     progress: item.status === 'PROCESSING' ? item.progress : null,
     canRetry: item.error?.canRetry ?? false,
     bookId: item.book?.id ?? null,
+    ...(item.book && { bookPath: bookPath(item.book) }),
     duplicateTitle: item.duplicateOf?.name ?? null
   };
 }

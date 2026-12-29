@@ -6,8 +6,8 @@ import {
   getBook,
   getBookOptions,
   getBooks,
+  publishBook,
   restoreBook,
-  suggestTaxonomy,
   updateBook
 } from './service';
 import type { BookFilters } from './types';
@@ -34,8 +34,8 @@ export const bookQueries = {
 export const bookMutations = {
   create: () => mutationOptions({ mutationFn: createBook }),
   update: () => mutationOptions({ mutationFn: updateBook }),
+  publish: () => mutationOptions({ mutationFn: publishBook }),
   bulkUpdate: () => mutationOptions({ mutationFn: bulkUpdateBooks }),
   archive: () => mutationOptions({ mutationFn: archiveBook }),
-  restore: () => mutationOptions({ mutationFn: restoreBook }),
-  suggestTaxonomy: () => mutationOptions({ mutationFn: suggestTaxonomy })
+  restore: () => mutationOptions({ mutationFn: restoreBook })
 };

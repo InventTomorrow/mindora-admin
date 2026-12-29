@@ -7,6 +7,6 @@ export type Paginated<T> = {
   pages: number;
 };
 
-export type NamedRef = { id: string; name: string };
+export type NamedRef = { id: string; name: string; slug?: string };
 
 export const joinNames = (refs: NamedRef[]) => refs.map((ref) => ref.name).join(', ');

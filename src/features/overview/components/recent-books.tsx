@@ -1,3 +1,4 @@
+import { bookPath } from '@/lib/catalog-paths';
 import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { RelativeTime } from '@/components/relative-time';
@@ -27,7 +28,7 @@ export function RecentBooks({ books }: { books: Book[] }) {
           {books.map((book) => (
             <li key={book.id}>
               <Link
-                href={`/dashboard/books/${book.id}`}
+                href={bookPath(book)}
                 className='hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset'
               >
                 <BookCover

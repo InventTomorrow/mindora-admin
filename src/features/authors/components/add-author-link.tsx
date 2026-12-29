@@ -1,11 +1,18 @@
-import Link from 'next/link';
+'use client';
+
+import { useState } from 'react';
 import { Icons } from '@/components/icons';
-import { buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
+import { AuthorSheet } from './author-sheet';
 
 export function AddAuthorLink() {
+  const [open, setOpen] = useState(false);
   return (
-    <Link href='/dashboard/authors/new' className={buttonVariants()}>
-      <Icons.add /> Add an author
-    </Link>
+    <>
+      <Button onClick={() => setOpen(true)}>
+        <Icons.add data-icon='inline-start' /> Add an author
+      </Button>
+      <AuthorSheet open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }

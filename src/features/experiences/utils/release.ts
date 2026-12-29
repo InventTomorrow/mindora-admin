@@ -43,6 +43,7 @@ const toReleaseCard = (card: CardDraft, position: number) => ({
   content: tidy(card.content),
   visual: card.visual && { type: 'image', ...(tidy(card.visual) as object) },
   animation: card.animation,
+  chapterStyle: card.chapterStyle,
   estimatedSeconds: getCardSeconds(card)
 });
 
@@ -85,7 +86,7 @@ export function toRelease({ theme, cards }: ExperienceDraft, info: ReleaseInfo) 
 }
 
 /** A published card opened for editing: every optional text becomes an empty field. */
-export function toDraftCard({ id, type, content, visual, animation }: ReleaseCard) {
+export function toDraftCard({ id, type, content, visual, animation, chapterStyle }: ReleaseCard) {
   const fill = (part: object) => ({ eyebrow: '', body: '', ...part });
   return {
     id,
@@ -100,6 +101,7 @@ export function toDraftCard({ id, type, content, visual, animation }: ReleaseCar
       visual?.type === 'image'
         ? { url: visual.url, altText: visual.altText, placement: visual.placement }
         : null,
-    animation
+    animation,
+    chapterStyle
   } as CardDraft;
 }

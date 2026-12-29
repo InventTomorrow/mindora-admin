@@ -21,7 +21,7 @@ export function BookCover({
   title: string;
   authors: NamedRef[];
   coverUrl: string | null;
-  size?: 'thumb' | 'full';
+  size?: 'thumb' | 'compact' | 'full';
   className?: string;
 }) {
   const frame = cn(
@@ -47,9 +47,28 @@ export function BookCover({
           {title.replace(/^the /i, '').charAt(0)}
         </span>
       ) : (
-        <div className='flex h-full flex-col justify-between p-5 pl-7'>
-          <span className='line-clamp-5 text-xl leading-tight font-bold text-balance'>{title}</span>
-          <span className='line-clamp-2 text-sm'>{joinNames(authors)}</span>
+        <div
+          className={cn(
+            'flex h-full flex-col justify-between gap-2',
+            size === 'compact' ? 'p-2.5 ps-3.5' : 'p-5 ps-7'
+          )}
+        >
+          <span
+            className={cn(
+              'line-clamp-5 leading-tight font-bold text-balance wrap-anywhere',
+              size === 'compact' ? 'text-xs' : 'text-xl'
+            )}
+          >
+            {title}
+          </span>
+          <span
+            className={cn(
+              'line-clamp-2 wrap-anywhere',
+              size === 'compact' ? 'text-[10px]' : 'text-sm'
+            )}
+          >
+            {joinNames(authors)}
+          </span>
         </div>
       )}
     </div>

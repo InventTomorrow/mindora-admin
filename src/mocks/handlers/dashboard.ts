@@ -28,8 +28,9 @@ export const dashboardRoutes: MockRoute[] = [
         dailyActivity,
         mostPopularBooks: books
           .filter((book) => book.status !== 'ARCHIVED')
-          .map(({ id, title }) => ({
+          .map(({ id, slug, title }) => ({
             id,
+            slug,
             title,
             completedReaderCount: reviews.filter((review) => review.bookId === id).length
           }))

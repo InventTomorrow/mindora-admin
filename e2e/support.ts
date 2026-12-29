@@ -48,7 +48,7 @@ export async function editBook(request: APIRequestContext, id: string, change: o
   });
 }
 
-type CreatedBook = { id: string; title: string; revision: number };
+type CreatedBook = { id: string; slug: string; title: string; revision: number };
 export const createBook = (request: APIRequestContext, title: string) =>
   send<CreatedBook>(request, 'POST', '/books', {
     intake: 'TITLE_AUTHOR',

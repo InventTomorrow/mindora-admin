@@ -7,7 +7,7 @@ import { bookQueries } from '@/features/books/api/queries';
 import { getQueryClient } from '@/lib/query-client';
 import { orNotFound } from '@/lib/server/or-not-found';
 
-/** The title, actions and tabs every page of a book shares. The card studio has the screen to itself. */
+/** The title, actions and tabs shared by the book pages. */
 export default async function BookLayout({
   params,
   children
@@ -15,17 +15,15 @@ export default async function BookLayout({
   const { bookId } = await params;
   const queryClient = getQueryClient();
   // Render tab counts from the same snapshot on the server and in the browser.
-  const [book] = await Promise.all([
-    orNotFound(getBook(bookId)),
-    queryClient
-      .query({ ...contentQueries.overview(bookId), queryFn: () => getOverview(bookId) })
-      .catch(noop)
-  ]);
-  queryClient.setQueryData(bookQueries.detail(bookId).queryKey, book);
+  const book = await orNotFound(getBook(bookId));
+  await queryClient
+    .query({ ...contentQueries.overview(book.id), queryFn: () => getOverview(book.id) })
+    .catch(noop);
+  queryClient.setQueryData(bookQueries.detail(book.id).queryKey, book);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <BookShell id={bookId}>{children}</BookShell>
+      <BookShell id={book.id}>{children}</BookShell>
     </HydrationBoundary>
   );
 }

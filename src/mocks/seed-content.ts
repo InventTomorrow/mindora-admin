@@ -88,24 +88,10 @@ const CONTENT: Record<string, Partial<SectionValues>> = {
   book_1: {
     'visual-summary': { theme: DEFAULT_THEME, cards: leanStartupCards },
     summary: {
-      items: [
-        {
-          id: 'point_1',
-          term: 'Build, measure, learn',
-          meaning:
-            'Turn an idea into something small, see how people respond, and decide what to do next. The goal is to go round this loop as quickly as you can.'
-        },
-        {
-          id: 'point_2',
-          term: 'Minimum viable product',
-          meaning: 'The version that teaches you the most about customers for the least effort.'
-        },
-        {
-          id: 'point_3',
-          term: 'Pivot or persevere',
-          meaning:
-            'At regular points, look at the evidence and choose: change the plan while keeping what you’ve learned, or carry on.'
-        }
+      paragraphs: [
+        'A startup can turn uncertainty into evidence by building something small, measuring how people respond, and learning what to try next.',
+        'A minimum viable product is the simplest version that can answer a real question about customers. The point is to test an assumption with the least effort required to get a useful answer.',
+        'Use the results to decide whether to continue or pivot. A pivot changes the plan while keeping what the team has already learned.'
       ]
     },
     flashcards: {
@@ -193,12 +179,8 @@ const CONTENT: Record<string, Partial<SectionValues>> = {
       ]
     },
     summary: {
-      items: [
-        {
-          id: 'point_1',
-          term: 'Systems over goals',
-          meaning: 'Goals set a direction. The things you do every day are what get you there.'
-        }
+      paragraphs: [
+        'Goals set a direction. The things you do every day are what get you there. Small changes become easier to sustain when the cues and rewards are part of an existing routine.'
       ]
     }
   }

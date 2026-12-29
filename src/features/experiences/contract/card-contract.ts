@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { contrast } from '@/lib/contrast';
+import { contrast, gradientContrast } from '@/lib/contrast';
 
 /**
  * What the mobile app accepts as a published visual summary. The app draws nothing else, so a
@@ -60,6 +60,47 @@ export type Animation = (typeof ANIMATIONS)[number];
 export const IMAGE_URL = /^https:\/\/[^\s@/?#\\]+([/?#]\S*)?$/i;
 const HEX = /^#[0-9a-f]{6}$/i;
 
+export const MAX_CHAPTER_DETAILS = 12000;
+export const CHAPTER_TEXT_STYLES = ['regular', 'bold', 'italic', 'bold-italic'] as const;
+export const CHAPTER_FONTS = [
+  'inter',
+  'lora',
+  'jetbrains-mono',
+  'source-sans-3',
+  'libre-baskerville',
+  'atkinson-hyperlegible'
+] as const;
+export const CHAPTER_GRADIENT_DIRECTIONS = ['vertical', 'horizontal'] as const;
+const chapterColor = z.string().regex(HEX, 'Use a color like #1A2B3C');
+
+export const chapterStyleSchema = z
+  .object({
+    fontStyle: z.enum(CHAPTER_TEXT_STYLES),
+    fontFamily: z.enum(CHAPTER_FONTS).optional(),
+    fontSize: z.int().min(14).max(28),
+    foreground: chapterColor,
+    background: chapterColor,
+    gradient: z
+      .object({
+        end: chapterColor,
+        direction: z.enum(CHAPTER_GRADIENT_DIRECTIONS),
+        angle: z.int().min(0).max(360).optional(),
+        balance: z.int().min(10).max(90).optional()
+      })
+      .optional()
+  })
+  .refine(
+    ({ foreground, background, gradient }) =>
+      gradient
+        ? gradientContrast(foreground, background, gradient.end) >= 4.5
+        : contrast(foreground, background) >= 4.5,
+    {
+      path: ['foreground'],
+      message: 'Choose a text color with enough contrast across the card'
+    }
+  );
+export type ChapterStyle = z.infer<typeof chapterStyleSchema>;
+
 const filled = (message: string) => z.string().trim().min(1, message);
 const optional = filled('Remove the empty text').optional();
 
@@ -103,6 +144,7 @@ const card = <T extends CardType, C extends z.ZodRawShape>(type: T, content: C) 
     }),
     visual,
     animation: z.enum(ANIMATIONS),
+    chapterStyle: chapterStyleSchema.optional(),
     estimatedSeconds: z.int().min(1)
   });
 
@@ -151,6 +193,14 @@ export const cardSchema = z
   .refine(
     ({ content }) => !('options' in content) || content.correctIndex < content.options.length,
     { message: 'Mark the correct answer', path: ['content', 'correctIndex'] }
+  )
+  .refine(
+    (card) =>
+      !card.chapterStyle ||
+      (card.type === 'concept' &&
+        !!card.content.body &&
+        card.content.body.length <= MAX_CHAPTER_DETAILS),
+    { path: ['content', 'body'], message: 'Add chapter details before publishing' }
   );
 export type ReleaseCard = z.infer<typeof cardSchema>;
 

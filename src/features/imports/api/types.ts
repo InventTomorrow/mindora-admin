@@ -20,7 +20,7 @@ export type BookImport = {
   /** 1 is next. Set while it waits. */
   queuePosition: number | null;
   /** Null until the whole file has arrived. */
-  book: { id: string; title: string } | null;
+  book: { id: string; slug?: string; title: string } | null;
   /** A book with the same title that was already there. */
   duplicateOf: NamedRef | null;
   error: { message: string; canRetry: boolean } | null;

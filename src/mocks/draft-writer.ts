@@ -140,23 +140,9 @@ export function writeDraft(title: string): {
         cards: writeCards(title)
       },
       summary: {
-        items: [
-          {
-            id: 'point_1',
-            term: 'Small choices add up',
-            meaning: `Sample text. The main argument of ${title}: what you do often matters more than what you do once.`
-          },
-          {
-            id: 'point_2',
-            term: 'Decide one step at a time',
-            meaning:
-              'Sample text. A short plan that changes with what you learn beats a long one that doesn’t.'
-          },
-          {
-            id: 'point_3',
-            term: 'Look back on purpose',
-            meaning: 'Sample text. Set a moment to ask what worked, so habits stay useful.'
-          }
+        paragraphs: [
+          `Sample text. The main argument of ${title} is that what you do often matters more than what you do once.`,
+          'Sample text. Start with a short plan, see what works, and change the plan as you learn. Review the results regularly so useful habits stick.'
         ]
       },
       flashcards: {

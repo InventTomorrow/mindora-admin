@@ -2,6 +2,7 @@ import * as z from 'zod';
 import type {
   Book,
   BookOptions,
+  BookVersion,
   DuplicateMatch,
   TaxonomySuggestion
 } from '@/features/books/api/types';
@@ -11,7 +12,8 @@ import {
   bulkUpdateSchema
 } from '@/features/books/schemas/book';
 import { joinNames } from '@/lib/api-types';
-import { getDb, newId, type BookRecord, type AdminUserRecord } from '../db';
+import { bookPath } from '@/lib/catalog-paths';
+import { catalogSlug, getDb, newId, type BookRecord, type AdminUserRecord } from '../db';
 import {
   listParam,
   MockHttpError,
@@ -43,7 +45,7 @@ function toAuthorRefs(ids: string[]) {
   return ids
     .map((id) => authors.find((author) => author.id === id))
     .filter(isPresent)
-    .map(({ id, name }) => ({ id, name }));
+    .map(({ id, name, slug }) => ({ id, name, slug }));
 }
 
 function toBook(book: BookRecord): Book {
@@ -76,8 +78,22 @@ function toBook(book: BookRecord): Book {
   };
 }
 
-export function findBook(id: string) {
-  const book = getDb().books.find((b) => b.id === id);
+function latestVersion(book: BookRecord): BookVersion {
+  const status = book.status === 'IN_REVIEW' ? 'REVIEW' : book.status;
+  return {
+    id: `${book.id}-version`,
+    status: status === 'CHANGES_REQUESTED' || status === 'GENERATING' ? 'DRAFT' : status,
+    updatedAt: book.updatedAt
+  };
+}
+
+const toBookDetail = (book: BookRecord) => ({
+  ...toBook(book),
+  latestVersion: latestVersion(book)
+});
+
+export function findBook(id: string, allowSlug = false) {
+  const book = getDb().books.find((b) => b.id === id || (allowSlug && b.slug === id));
   if (!book) throw notFound('book');
   return book;
 }
@@ -102,9 +118,9 @@ function assertNotDuplicate(input: Identity, body: unknown, exceptId?: string) {
     if (book.id === exceptId || (!isSameIsbn && identityKey(input) !== identityKey(book))) {
       return [];
     }
-    const { id, title, authorIds, edition } = book;
+    const { id, slug, title, authorIds, edition } = book;
     const reason = isSameIsbn ? 'ISBN' : 'TITLE_AUTHOR_EDITION';
-    return [{ id, title, authors: toAuthorRefs(authorIds), edition, reason }];
+    return [{ id, slug, title, authors: toAuthorRefs(authorIds), edition, reason }];
   });
   if (matches.length > 0) {
     throw new MockHttpError(
@@ -223,22 +239,24 @@ export const bookRoutes: MockRoute[] = [
     handle: ({ body, user }) => {
       const input = parseBody(bookCreateSchema, body);
       assertAuthorsExist(input.authorIds);
-      assertCategoriesExist([input.primaryCategoryId]);
+      assertCategoriesExist([input.primaryCategoryId, ...(input.secondaryCategoryIds ?? [])]);
+      assertTagsExist(input.tagIds ?? []);
       assertNotDuplicate(input, body);
       const now = new Date().toISOString();
       const book: BookRecord = {
         ...input,
         id: newId('book'),
-        subtitle: null,
+        slug: catalogSlug(input.title, 'book', getDb().books),
+        subtitle: input.subtitle ?? null,
         coverUrl: input.coverUrl ?? null,
-        description: null,
-        difficulty: null,
-        audience: null,
-        readingMinutes: null,
+        description: input.description ?? null,
+        difficulty: input.difficulty ?? null,
+        audience: input.audience ?? null,
+        readingMinutes: input.readingMinutes ?? null,
         status: 'DRAFT',
-        secondaryCategoryIds: [],
-        tagIds: [],
-        assignedEditorId: user.id,
+        secondaryCategoryIds: input.secondaryCategoryIds ?? [],
+        tagIds: input.tagIds ?? [],
+        assignedEditorId: input.assignedEditorId === undefined ? user.id : input.assignedEditorId,
         hasEvidence: false,
         hasRights: false,
         revision: 1,
@@ -247,7 +265,7 @@ export const bookRoutes: MockRoute[] = [
         updatedById: user.id
       };
       getDb().books.push(book);
-      return toBook(book);
+      return toBookDetail(book);
     }
   },
   {
@@ -256,7 +274,7 @@ export const bookRoutes: MockRoute[] = [
     permission,
     handle: ({ body, user }) => {
       const input = parseBody(bulkUpdateSchema, body);
-      const books = input.ids.map(findBook);
+      const books = input.ids.map((id) => findBook(id));
       assertCategoriesExist([input.primaryCategoryId, ...input.addCategoryIds]);
       assertTagsExist(input.addTagIds);
       // Check every book before changing any, so a refusal leaves them all as they were
@@ -276,7 +294,78 @@ export const bookRoutes: MockRoute[] = [
       return { updated: books.length };
     }
   },
-  { method: 'GET', path: '/admin/books/:id', handle: ({ params }) => toBook(findBook(params.id)) },
+  {
+    method: 'GET',
+    path: '/admin/books/:id',
+    handle: ({ params }) => toBookDetail(findBook(params.id, true))
+  },
+  {
+    method: 'POST',
+    path: '/admin/books/:id/publication',
+    permission: 'content.approve',
+    handle: ({ params, body, user }) => {
+      const book = findBook(params.id);
+      const input = parseBody(
+        z.object({
+          versionId: z.string(),
+          revision: z.int(),
+          updatedAt: z.string(),
+          confirmRights: z.literal(true).optional()
+        }),
+        body
+      );
+      const version = latestVersion(book);
+      if (version.id !== input.versionId || version.updatedAt !== input.updatedAt) {
+        throw new MockHttpError(
+          409,
+          'REVISION_CONFLICT',
+          'This book changed. Review the latest version.'
+        );
+      }
+      assertRevision(book, body);
+      if (
+        book.status === 'GENERATING' ||
+        !['DRAFT', 'REVIEW', 'APPROVED'].includes(version.status)
+      ) {
+        throw new MockHttpError(
+          409,
+          'BOOK_VERSION_NOT_PUBLISHABLE',
+          'This version cannot be published'
+        );
+      }
+      const flashcards = getDb().content.get(book.id)?.flashcards?.value as
+        | { items: { isActive: boolean }[] }
+        | undefined;
+      if (!flashcards?.items.some((item) => item.isActive)) {
+        throw new MockHttpError(
+          400,
+          'PUBLISH_REQUIRES_FLASHCARDS',
+          'Add an active flashcard before publishing.'
+        );
+      }
+      if ((!book.hasEvidence || !book.hasRights) && !input.confirmRights) {
+        throw new MockHttpError(
+          400,
+          'APPROVAL_REQUIRES_RIGHTS',
+          'Source and rights are required before publishing.'
+        );
+      }
+      if (toCategoryRef(book.primaryCategoryId)?.status !== 'ACTIVE') {
+        throw new MockHttpError(
+          400,
+          'PUBLISH_REQUIRES_CATEGORY',
+          'Choose an active main category before publishing.'
+        );
+      }
+      return toBookDetail(
+        save(
+          book,
+          { status: 'PUBLISHED', hasRights: book.hasRights || input.confirmRights === true },
+          user
+        )
+      );
+    }
+  },
   {
     method: 'PATCH',
     path: '/admin/books/:id',
@@ -297,14 +386,14 @@ export const bookRoutes: MockRoute[] = [
       assertPublishedKeepsCategory(book, input.primaryCategoryId);
       assertNotDuplicate(input, body, book.id);
       const isReassigned = input.assignedEditorId !== book.assignedEditorId;
-      const saved = toBook(save(book, input, user));
+      const saved = toBookDetail(save(book, input, user));
       if (isReassigned && input.assignedEditorId) {
         notifyUsers(
           {
             topic: 'BOOKS',
             title: `${book.title} was assigned to you`,
             body: `${toUserRef(user.id)?.name} asked you to work on this book.`,
-            href: `/dashboard/books/${book.id}`
+            href: bookPath(book)
           },
           { to: input.assignedEditorId, except: user.id }
         );

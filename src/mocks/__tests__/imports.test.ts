@@ -7,10 +7,14 @@ import { GENERATION_MS, receiveFile } from '../imports';
 import { signIn } from './support';
 
 beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_BOOK_UPLOADS_ENABLED', 'true');
   vi.useFakeTimers({ toFake: ['Date'] });
   resetDb();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 const PDF = new TextEncoder().encode('%PDF-1.7 the rest of the book');
 const wait = (ms: number) => vi.setSystemTime(Date.now() + ms);
@@ -51,7 +55,7 @@ describe('uploading books', () => {
     const { body } = await call<ContentOverview>('GET', `/admin/books/${bookId}/content`);
     expect(body.visualSummary.cards).toBeGreaterThanOrEqual(10);
     expect(body.visualSummary.problemCards).toBe(0);
-    expect(body.summary.points).toBeGreaterThan(0);
+    expect(body.summary.paragraphs).toBeGreaterThan(0);
     expect(body.flashcards.shown).toBeGreaterThan(0);
     expect(body.quiz.shown).toBeGreaterThan(0);
     expect(body.about.isComplete).toBe(true);
@@ -65,9 +69,9 @@ describe('uploading books', () => {
       (await call<ContentOverview>('GET', `/admin/books/${book!.id}/content`)).body;
 
     wait(GENERATION_MS * 0.1);
-    expect((await overview()).summary.points).toBe(0);
+    expect((await overview()).summary.paragraphs).toBe(0);
     wait(GENERATION_MS * 0.4);
-    expect((await overview()).summary.points).toBeGreaterThan(0);
+    expect((await overview()).summary.paragraphs).toBeGreaterThan(0);
     expect((await overview()).quiz.shown).toBe(0);
   });
 

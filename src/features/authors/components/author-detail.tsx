@@ -1,5 +1,6 @@
 'use client';
 
+import { bookPath } from '@/lib/catalog-paths';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,6 +12,7 @@ import { Icons } from '@/components/icons';
 import PageContainer from '@/components/layout/page-container';
 import { StatusLabel } from '@/components/status-label';
 import { Alert, AlertTitle } from '@/components/ui/alert';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { leavePage, useUnsavedChanges } from '@/components/unsaved-changes/store';
 import { useCan } from '@/features/auth/components/user-provider';
@@ -21,7 +23,9 @@ import { getErrorMessage } from '@/lib/api-error';
 import { plural } from '@/lib/plural';
 import { authorMutations, authorQueries } from '../api/queries';
 import type { AuthorBook, AuthorDetail as AuthorProfile } from '../api/types';
+import { authorEra, lifeStatus } from '../author-metadata';
 import { AuthorForm } from './author-form';
+import { AuthorImageCredit } from './author-image-credit';
 
 export function AuthorDetail({ id }: { id: string }) {
   const { data: author } = useSuspenseQuery(authorQueries.detail(id));
@@ -67,7 +71,7 @@ function AuthorBooks({ books }: { books: AuthorBook[] }) {
       {books.map((book) => (
         <li key={book.id}>
           <Link
-            href={`/dashboard/books/${book.id}`}
+            href={bookPath(book)}
             className='hover:bg-muted focus-visible:ring-ring flex items-center gap-3 p-3 outline-none focus-visible:ring-2 focus-visible:ring-inset'
           >
             <BookCover
@@ -100,9 +104,28 @@ function AuthorFacts({ author }: { author: AuthorProfile }) {
           You can look but not edit. Content Editors and Super Admins manage authors.
         </AlertTitle>
       </Alert>
+      <Avatar
+        size='lg'
+        className='size-24 rounded-lg after:rounded-lg [&_[data-slot=avatar-image]]:rounded-lg [&_[data-slot=avatar-fallback]]:rounded-lg'
+      >
+        {author.profileImageUrl && (
+          <AvatarImage
+            src={author.profileImageUrl}
+            referrerPolicy='no-referrer'
+            alt={`Portrait of ${author.name}`}
+          />
+        )}
+        <AvatarFallback aria-label='Default author avatar' role='img'>
+          <Icons.user aria-hidden='true' className='size-9' />
+        </AvatarFallback>
+      </Avatar>
+      <AuthorImageCredit author={author} />
       <FactList
         facts={[
           ['Short bio', author.bio],
+          ['Nationality', author.nationality],
+          ['Era of activity', authorEra(author)],
+          ['Life status', lifeStatus(author.isAlive)],
           [
             'Website',
             author.websiteUrl && (

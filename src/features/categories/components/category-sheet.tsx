@@ -30,7 +30,7 @@ import {
   type CategoryFormValues,
   type CategoryInput
 } from '../schemas/category';
-import { IconField } from './icon-field';
+import { IconField, rememberCategoryIcon } from './icon-field';
 
 /** `openId` is a category's ID, or `new`. */
 export function CategorySheet({
@@ -48,7 +48,7 @@ export function CategorySheet({
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className='data-[side=right]:w-full sm:data-[side=right]:max-w-md'>
+      <SheetContent className='data-[side=right]:w-full sm:data-[side=right]:max-w-2xl'>
         {isOpen && (
           <CategoryForm
             key={openId}
@@ -78,13 +78,23 @@ function CategoryForm({
   const [uploading, setUploading] = useState(false);
   const hasChildren = categories.some((c) => c.parentId === category?.id);
   const parentOptions = categories
-    .filter((c) => c.parentId === null && c.id !== category?.id && c.status !== 'ARCHIVED')
-    .map(({ id, name }) => ({ value: id, label: name }));
+    .filter(
+      (c) =>
+        c.parentId === null &&
+        c.id !== category?.id &&
+        (c.status !== 'ARCHIVED' || c.id === category?.parentId)
+    )
+    .map(({ id, name, status }) => ({
+      value: id,
+      label: status === 'ARCHIVED' ? `${name} (archived)` : name,
+      disabled: status === 'ARCHIVED'
+    }));
 
   const mutation = useMutation({
     mutationFn: (input: CategoryInput) =>
       category ? updateCategory({ id: category.id, change: input }) : createCategory(input),
-    onSuccess: ({ name }) => {
+    onSuccess: ({ name, icon }) => {
+      rememberCategoryIcon(icon);
       toast.success(category ? `${name} saved` : `${name} added`);
       onDone();
     },
@@ -145,13 +155,21 @@ function CategoryForm({
               form.setFieldValue('slug', toSlug(value), { dontUpdateMeta: true });
             }
           }}
-          children={(field) => <field.TextField label='Name' required autoComplete='off' />}
+          children={(field) => (
+            <field.TextField
+              label='Name'
+              placeholder='e.g. Personal finance'
+              required
+              autoComplete='off'
+            />
+          )}
         />
         <form.AppField
           name='slug'
           children={(field) => (
             <field.TextField
               label='Slug'
+              placeholder='personal-finance'
               required
               autoComplete='off'
               spellCheck={false}
@@ -171,12 +189,12 @@ function CategoryForm({
                 This category has subcategories, so it stays at the top level.
               </p>
             ) : (
-              <field.SelectField
+              <field.ComboboxField
                 label='Inside'
-                options={[
-                  { value: '', label: 'Nothing, it’s a top-level category' },
-                  ...parentOptions
-                ]}
+                options={parentOptions}
+                placeholder='Top-level category'
+                clearLabel='Top-level category'
+                searchPlaceholder='Search parent categories'
               />
             )
           }
@@ -186,6 +204,7 @@ function CategoryForm({
           children={(field) => (
             <field.TextareaField
               label='Description'
+              placeholder='e.g. Books about saving, budgeting and investing.'
               description='One sentence readers see under the name.'
               rows={3}
             />
@@ -203,11 +222,10 @@ function CategoryForm({
             />
           )}
         />
-        <form.Subscribe selector={(state) => !state.values.parentId}>
-          {(isTopLevel) =>
-            isTopLevel && <form.AppField name='icon' children={() => <IconField />} />
-          }
-        </form.Subscribe>
+        <form.AppField
+          name='icon'
+          children={() => <IconField catalogIcons={categories.map(({ icon }) => icon)} />}
+        />
       </FieldGroup>
       <SheetFooter className='flex-row justify-end border-t'>
         <SheetClose render={<Button variant='outline' />}>Cancel</SheetClose>

@@ -24,8 +24,15 @@ export type CategoryRef = NamedRef & { parentName: string | null; status: Catego
 export type ReadinessKey = 'PRIMARY_CATEGORY' | 'EVIDENCE' | 'RIGHTS';
 export type ReadinessCheck = { key: ReadinessKey; ready: boolean };
 
+export type BookVersion = {
+  id: string;
+  status: 'DRAFT' | 'REVIEW' | 'APPROVED' | 'PUBLISHED' | 'SUPERSEDED' | 'ARCHIVED';
+  updatedAt: string;
+};
+
 export type Book = {
   id: string;
+  slug?: string;
   title: string;
   subtitle: string | null;
   authors: NamedRef[];
@@ -33,6 +40,11 @@ export type Book = {
   isbn: string | null;
   language: string;
   coverUrl: string | null;
+  coverColor?: string;
+  isPremium?: boolean;
+  rating?: number;
+  ratingCount?: number;
+  completedReaders?: number;
   description: string | null;
   difficulty: BookDifficulty | null;
   audience: string | null;
@@ -44,6 +56,7 @@ export type Book = {
   tags: NamedRef[];
   assignedEditor: NamedRef | null;
   readiness: ReadinessCheck[];
+  latestVersion?: BookVersion | null;
   revision: number;
   createdAt: string;
   updatedAt: string;
@@ -68,6 +81,7 @@ export type BookOptions = { editors: NamedRef[] };
 
 export type DuplicateMatch = {
   id: string;
+  slug?: string;
   title: string;
   authors: NamedRef[];
   edition: string | null;

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 import PageContainer from '@/components/layout/page-container';
 import { getCurrentUser } from '@/features/auth/api/data';
 import { getBooks } from '@/features/books/api/data';
@@ -15,7 +14,7 @@ export const metadata: Metadata = { title: 'Overview' };
 
 export default async function OverviewPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/auth/sign-in');
+  if (!user) return null;
 
   const [summary, recent] = await Promise.all([
     getDashboardSummary(),

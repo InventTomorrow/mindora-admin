@@ -3,6 +3,8 @@ import { Suspense } from 'react';
 import { DataTableSkeleton } from '@/components/data-table/data-table-skeleton';
 import { getCategories, getTags } from '@/features/categories/api/data';
 import { categoryQueries, tagQueries } from '@/features/categories/api/queries';
+import { managedOptionQueries } from '@/features/managed-options/api';
+import { getManagedOptions } from '@/features/managed-options/data';
 import { getQueryClient } from '@/lib/query-client';
 import { getListFilters, searchParamsCache } from '@/lib/searchparams';
 import { getBookOptions, getBooks } from '../api/data';
@@ -22,6 +24,12 @@ export function BookListing() {
   };
 
   const queryClient = getQueryClient();
+  void queryClient
+    .query({
+      ...managedOptionQueries.list('languages'),
+      queryFn: () => getManagedOptions('languages')
+    })
+    .catch(noop);
   // Started together and streamed as each one arrives
   void queryClient
     .query({ ...bookQueries.list(filters), queryFn: () => getBooks(filters) })

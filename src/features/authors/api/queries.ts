@@ -5,6 +5,7 @@ import {
   getAuthor,
   getAuthorOptions,
   getAuthors,
+  getNationalities,
   updateAuthor
 } from './service';
 import type { AuthorFilters } from './types';
@@ -26,6 +27,11 @@ export const authorQueries = {
     queryOptions({
       queryKey: [...authorQueries.all(), 'options'] as const,
       queryFn: getAuthorOptions
+    }),
+  nationalities: () =>
+    queryOptions({
+      queryKey: [...authorQueries.all(), 'nationalities'] as const,
+      queryFn: getNationalities
     })
 };
 

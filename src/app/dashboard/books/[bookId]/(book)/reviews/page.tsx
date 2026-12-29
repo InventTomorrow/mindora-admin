@@ -1,3 +1,4 @@
+import { getBookPage } from '@/features/books/api/data';
 import { dehydrate, HydrationBoundary, noop } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { DataTableSkeleton } from '@/components/data-table/data-table-skeleton';
@@ -16,7 +17,7 @@ export const generateMetadata = ({ params }: Props) => getSectionMetadata('Revie
 
 export default async function ReviewsPage({ params, searchParams }: Props) {
   if (!(await hasPermission('reviews.moderate'))) return <ForbiddenState className='py-16' />;
-  const { bookId } = await params;
+  const { id: bookId } = await getBookPage((await params).bookId, '/reviews', searchParams);
   await searchParamsCache.parse(searchParams);
   const filters = {
     ...getListFilters(),
