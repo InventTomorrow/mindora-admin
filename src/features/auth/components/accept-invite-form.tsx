@@ -110,7 +110,8 @@ export function InviteSetupForm({ token, email }: InviteProps) {
           children={(field) => (
             <field.TextField
               label='Full name'
-              placeholder='Enter your full name'
+              placeholder='e.g. Alex Morgan'
+              icon={Icons.user}
               autoComplete='name'
               className='h-10'
             />

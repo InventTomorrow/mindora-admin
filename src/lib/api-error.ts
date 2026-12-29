@@ -85,7 +85,7 @@ const isAppError = (error: ApiError) => Object.hasOwn(APP_ERRORS, error.code);
 export function getErrorMessage(error: unknown, fallback: string) {
   if (!(error instanceof ApiError)) return fallback;
   if (error.status < 500 || isAppError(error)) return error.message;
-  return error.requestId ? `${fallback} Reference: ${error.requestId}` : fallback;
+  return fallback;
 }
 
 /** Worth asking again without anyone's help. A refusal, a missing feature or a slow answer isn't. */

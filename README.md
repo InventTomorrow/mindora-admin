@@ -19,7 +19,7 @@ bun install
 bun run dev
 ```
 
-The app runs at `http://localhost:3001`. By default, it uses the Mindora server at `http://localhost:3000/api/v1`. Apply the server migrations and start that API before signing in. Copy `env.example.txt` to `.env.local` to change `BACKEND_URL` or opt into `ADMIN_API_MODE=mock` for local demos. Production requires an HTTPS backend URL.
+The app runs at `http://localhost:3001`. By default, it uses the Mindora server at `http://127.0.0.1:3000/api/v1`. Apply the server migrations and start that API before signing in. Copy `env.example.txt` to `.env.local` to change `BACKEND_URL` or opt into `ADMIN_API_MODE=mock` for local demos. Production requires an HTTPS backend URL.
 
 ## Project layout
 

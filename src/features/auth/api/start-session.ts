@@ -18,8 +18,11 @@ export async function startSession(request: Request, path: string, schema: ZodTy
 
   const { status, body } = await requestBackend({ method: 'POST', path, body: input.data });
   if (status >= 400) return NextResponse.json(body, { status });
+  const headers = { 'Cache-Control': 'no-store' };
+  if (body && typeof body === 'object' && 'mfa' in body)
+    return NextResponse.json(body, { headers });
 
-  const { token, expiresAt, user } = body as SessionResponse;
+  const { token, expiresAt, user, recoveryCodes } = body as SessionResponse;
   await setSessionCookie(token, expiresAt);
-  return NextResponse.json(user);
+  return NextResponse.json(recoveryCodes ? { recoveryCodes } : user, { headers });
 }
