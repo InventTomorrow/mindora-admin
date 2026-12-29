@@ -1,4 +1,5 @@
 import { addDays, addMonths, today } from '@/lib/calendar-date';
+import { toSlug } from '@/features/categories/schemas/category';
 import type { Channel } from '@/lib/channels';
 import type { InvoiceRecord, MockDb, PlanRecord, SubscriptionRecord, UserRecord } from './db';
 
@@ -6,6 +7,8 @@ import type { InvoiceRecord, MockDb, PlanRecord, SubscriptionRecord, UserRecord 
 const PEOPLE: {
   name: string;
   channels?: Channel[];
+  countryCode?: UserRecord['countryCode'];
+  preferredCurrency?: UserRecord['preferredCurrency'];
   plan?: 'monthly' | 'yearly';
   biller?: 'DIRECT' | 'STORE';
   /** Days since the current period began. */
@@ -19,7 +22,7 @@ const PEOPLE: {
   { name: 'Carla Mendes', plan: 'yearly', biller: 'DIRECT', daysIn: 200 },
   { name: 'Daniel Okafor', plan: 'monthly', biller: 'STORE', daysIn: 8 },
   { name: 'Elif Demir', plan: 'yearly', biller: 'STORE', daysIn: 90 },
-  { name: 'Farid Haddad', channels: [] },
+  { name: 'Farid Haddad', channels: [], countryCode: 'AE', preferredCurrency: 'AED' },
   { name: 'Grace Lin', plan: 'monthly', biller: 'DIRECT', daysIn: 26, ending: true },
   { name: 'Hassan Raza', suspended: 'Shared their account with a class' },
   { name: 'Ines Moreau' },
@@ -28,7 +31,7 @@ const PEOPLE: {
   { name: 'Liam Byrne', unverified: true }
 ];
 
-const PLANS: PlanRecord[] = [
+const PLANS: Omit<PlanRecord, 'featureIds'>[] = [
   {
     id: 'plan_monthly',
     name: 'Premium monthly',
@@ -42,12 +45,18 @@ const PLANS: PlanRecord[] = [
       { currency: 'AED', price: 3299, isCustom: false }
     ],
     interval: 'MONTH',
-    status: 'ACTIVE'
+    status: 'ACTIVE',
+    visibility: 'PUBLIC'
   },
   {
     id: 'plan_yearly',
     name: 'Premium yearly',
-    features: ['Everything in Premium monthly', 'A lower price for the year'],
+    features: [
+      'The full library',
+      'Offline reading',
+      'The AI book assistant',
+      'A lower price for the year'
+    ],
     price: 5999,
     currency: 'USD',
     prices: [
@@ -57,11 +66,14 @@ const PLANS: PlanRecord[] = [
       { currency: 'AED', price: 22016, isCustom: false }
     ],
     interval: 'YEAR',
-    status: 'ACTIVE'
+    status: 'ACTIVE',
+    visibility: 'PUBLIC'
   }
 ];
 
 const isoDaysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+export const seedFeatureId = (name: string) => `feature_${toSlug(name)}`;
 
 export function createBilling(): Pick<
   MockDb,
@@ -77,6 +89,8 @@ export function createBilling(): Pick<
       emailVerifiedAt: person.unverified ? null : isoDaysAgo(400 - i * 31),
       joinedAt: isoDaysAgo(400 - i * 31),
       suspension: person.suspended ? { reason: person.suspended, at: isoDaysAgo(3) } : null,
+      countryCode: person.countryCode,
+      preferredCurrency: person.preferredCurrency,
       billingChannels: person.channels ?? ['IN_APP', 'EMAIL']
     };
   });
@@ -175,7 +189,10 @@ export function createBilling(): Pick<
 
   return {
     users,
-    plans: structuredClone(PLANS),
+    plans: structuredClone(PLANS).map((plan) => ({
+      ...plan,
+      featureIds: plan.features.map(seedFeatureId)
+    })),
     subscriptions,
     invoices,
     settings: {
@@ -184,6 +201,7 @@ export function createBilling(): Pick<
       businessAddress: null,
       currency: 'USD',
       paymentTermsDays: 14,
+      invoiceNotify: { mode: 'PREFERENCES', channels: [] },
       automaticNotify: { mode: 'PREFERENCES', channels: [] }
     }
   };

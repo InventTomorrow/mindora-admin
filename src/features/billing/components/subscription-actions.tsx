@@ -4,76 +4,111 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { LoadingButton } from '@/components/ui/loading-button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
 import { userQueries } from '@/features/users/api/queries';
 import { getErrorMessage } from '@/lib/api-error';
 import { formatDay } from '@/lib/calendar-date';
-import { subscriptionMutations, subscriptionQueries } from '../api/queries';
+import { planQueries, subscriptionMutations, subscriptionQueries } from '../api/queries';
 import type { Subscription } from '../api/types';
 
-/** Stops a subscription at the end of its period, or lets it carry on after all. */
 export function SubscriptionActions({
-  subscription: { id, user, plan, status, biller, periodEnd }
+  subscription: { id, user, plan, status, biller, periodEnd, invoiceManaged }
 }: {
   subscription: Subscription;
 }) {
   const queryClient = useQueryClient();
-  const [isAsking, setIsAsking] = useState(false);
+  const [confirm, setConfirm] = useState<'ENDING' | 'ENDED' | null>(null);
   const mutation = useMutation({
     ...subscriptionMutations.update(),
-    onSuccess: (saved) =>
-      toast.success(
-        saved.status === 'ENDING' && periodEnd
-          ? `${user.name}’s subscription ends on ${formatDay(periodEnd)}`
-          : `${user.name}’s subscription carries on`
-      ),
+    onSuccess: (saved) => {
+      if (saved.status === 'ENDED') toast.success(`${user.name}’s subscription ended`);
+      else if (saved.status === 'ENDING')
+        toast.success(`${user.name}’s subscription will end after this period`);
+      else
+        toast.success(
+          invoiceManaged
+            ? `Renewal invoices resumed for ${user.name}`
+            : `${user.name}’s subscription will renew`
+        );
+    },
     onError: (error) =>
       toast.error(getErrorMessage(error, 'Couldn’t change this subscription. Try again.')),
     onSettled: () => {
-      setIsAsking(false);
+      setConfirm(null);
       void queryClient.invalidateQueries({ queryKey: subscriptionQueries.all() });
       void queryClient.invalidateQueries({ queryKey: userQueries.all() });
+      void queryClient.invalidateQueries({ queryKey: planQueries.all() });
     }
   });
 
-  // Apple and Google only let the subscriber change theirs
   if (!periodEnd || biller === 'STORE' || status === 'ENDED') return null;
-
-  if (status === 'ENDING') {
-    return (
-      <LoadingButton
-        variant='outline'
-        size='sm'
-        loading={mutation.isPending}
-        aria-label={`Keep ${user.name}’s subscription`}
-        onClick={() => mutation.mutate({ id, status: 'ACTIVE' })}
-      >
-        Keep
-      </LoadingButton>
-    );
-  }
 
   return (
     <>
-      <Button
-        variant='outline'
-        size='sm'
-        aria-label={`Cancel ${user.name}’s subscription`}
-        onClick={() => setIsAsking(true)}
-      >
-        Cancel
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant='ghost'
+              size='icon-sm'
+              aria-label={`Subscription actions for ${user.name}`}
+              disabled={mutation.isPending}
+            />
+          }
+        >
+          <Icons.ellipsis />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end'>
+          <DropdownMenuGroup>
+            {status === 'ENDING' && (
+              <DropdownMenuItem onClick={() => mutation.mutate({ id, status: 'ACTIVE' })}>
+                <Icons.renew /> {invoiceManaged ? 'Resume renewal invoices' : 'Resume renewal'}
+              </DropdownMenuItem>
+            )}
+            {status === 'ACTIVE' && (
+              <DropdownMenuItem onClick={() => setConfirm('ENDING')}>
+                <Icons.calendar /> {invoiceManaged ? 'Stop renewal invoices' : 'Stop renewal'}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem variant='destructive' onClick={() => setConfirm('ENDED')}>
+              <Icons.xCircle /> End access now
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <ConfirmDialog
-        open={isAsking}
-        onOpenChange={setIsAsking}
-        title={`Cancel ${user.name}’s subscription?`}
-        description={`They keep ${plan.name} until ${formatDay(periodEnd)} and get one last invoice then. You can undo this until that day.`}
-        confirmLabel='Cancel subscription'
-        cancelLabel='Back'
+        open={confirm !== null}
+        onOpenChange={(open) => !open && setConfirm(null)}
+        title={
+          confirm === 'ENDING'
+            ? `Stop renewal for ${user.name}?`
+            : `End ${user.name}’s subscription now?`
+        }
+        description={
+          confirm === 'ENDING'
+            ? invoiceManaged
+              ? `They keep ${plan.name} until ${formatDay(periodEnd)}. Renewal invoices will be paused.`
+              : `They keep ${plan.name} until ${formatDay(periodEnd)} and receive a final invoice then.`
+            : `This revokes access to ${plan.name} immediately. Existing invoices stay on record.`
+        }
+        confirmLabel={
+          confirm === 'ENDING'
+            ? invoiceManaged
+              ? 'Stop renewal invoices'
+              : 'Stop renewal'
+            : 'End subscription'
+        }
         destructive
         loading={mutation.isPending}
-        onConfirm={() => mutation.mutate({ id, status: 'ENDING' })}
+        onConfirm={() => confirm && mutation.mutate({ id, status: confirm })}
       />
     </>
   );

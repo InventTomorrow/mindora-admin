@@ -45,7 +45,7 @@ export function SubscriptionTable() {
           <ListEmpty
             icon='renew'
             title='No subscriptions yet'
-            description='They appear here when people subscribe in the app, or when you start one for them.'
+            description='They appear here when people subscribe in the app, or when you record a paid plan invoice.'
           />
         )
       }

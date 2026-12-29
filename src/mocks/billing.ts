@@ -29,8 +29,8 @@ export function toInvoice(record: InvoiceRecord): Invoice {
 }
 
 /** The first day after a period that starts on `start`. */
-export const periodEndOf = (start: CalendarDate, interval: PlanInterval) =>
-  addMonths(start, monthsIn(interval));
+export const periodEndOf = (start: CalendarDate, interval: PlanInterval, count = 1) =>
+  addMonths(start, monthsIn(interval) * count);
 
 export function toSubscription(record: SubscriptionRecord): Subscription {
   const { userId, planId, periodsBilled: _, ...subscription } = record;
@@ -44,6 +44,9 @@ export function toSubscription(record: SubscriptionRecord): Subscription {
 
 export const toPlan = (plan: PlanRecord): Plan => ({
   ...plan,
+  features: getDb()
+    .managedOptions.filter((option) => option.visible && plan.featureIds.includes(option.id))
+    .map((option) => option.name),
   subscriberCount: getDb().subscriptions.filter((s) => s.planId === plan.id && s.status !== 'ENDED')
     .length
 });
@@ -69,7 +72,24 @@ export function notifyReader(
 function billPeriod(subscription: SubscriptionRecord, issuedOn: CalendarDate) {
   const db = getDb();
   const plan = db.plans.find((p) => p.id === subscription.planId);
-  const { periodStart: start, periodEnd: end, price, currency, userId } = subscription;
+  const { interval, price, currency, userId } = subscription;
+  const renewal = subscription.invoiceManaged;
+  if (
+    renewal &&
+    (plan?.status !== 'ACTIVE' ||
+      db.users.find((user) => user.id === userId)?.suspension ||
+      db.invoices.some(
+        (invoice) =>
+          invoice.userId === userId &&
+          invoice.status === 'UNPAID' &&
+          invoice.planInterval &&
+          invoice.period &&
+          invoice.period.end > issuedOn
+      ))
+  )
+    return;
+  const start = renewal ? issuedOn : subscription.periodStart;
+  const end = renewal ? periodEndOf(start, interval) : subscription.periodEnd;
   const invoice: InvoiceRecord = {
     id: newId('inv'),
     number: nextNumber(),
@@ -79,6 +99,7 @@ function billPeriod(subscription: SubscriptionRecord, issuedOn: CalendarDate) {
     status: 'UNPAID',
     currency,
     plan: plan ? { id: plan.id, name: plan.name } : null,
+    ...(renewal && { planInterval: interval }),
     lines: [
       {
         description: `${plan?.name ?? 'Subscription'}, ${formatDay(start)} to ${formatDay(addDays(end, -1))}`,
@@ -116,10 +137,14 @@ export function runBilling() {
   const now = today();
 
   for (const subscription of db.subscriptions) {
+    if (subscription.status === 'SCHEDULED' && subscription.startedOn <= now)
+      subscription.status = 'ACTIVE';
     while (subscription.status !== 'ENDED' && subscription.periodEnd <= now) {
-      // Apple or Google has already charged store subscribers
-      if (subscription.biller === 'DIRECT') billPeriod(subscription, subscription.periodEnd);
-      if (subscription.status === 'ENDING') {
+      if (subscription.biller === 'DIRECT') {
+        if (!subscription.invoiceManaged) billPeriod(subscription, subscription.periodEnd);
+        else if (subscription.status === 'ACTIVE') billPeriod(subscription, now);
+      }
+      if (subscription.invoiceManaged || subscription.status === 'ENDING') {
         subscription.status = 'ENDED';
         break;
       }

@@ -1,12 +1,10 @@
 import { apiClient, downloadFile, toSearchParams } from '@/lib/api-client';
-import type { NotifyChoice } from '@/lib/channels';
 import type {
   InvoiceInput,
   InvoiceUpdateInput,
   PaymentInput,
   PlanInput,
   PlanUpdateInput,
-  SubscriptionInput,
   SubscriptionUpdateInput
 } from '../schemas/billing';
 import type {
@@ -34,8 +32,6 @@ export const getExchangeRates = () => apiClient<ExchangeRates>('/admin/exchange-
 
 export const getSubscriptions = (filters: SubscriptionFilters, signal?: AbortSignal) =>
   apiClient<SubscriptionsResponse>(`/admin/subscriptions?${toSearchParams(filters)}`, { signal });
-export const createSubscription = (input: SubscriptionInput) =>
-  post<Subscription>('/admin/subscriptions', input);
 export const updateSubscription = ({ id, ...input }: SubscriptionUpdateInput & { id: string }) =>
   apiClient<Subscription>(`/admin/subscriptions/${id}`, {
     method: 'PATCH',
@@ -54,7 +50,7 @@ export const downloadInvoice = ({ id, number }: Pick<Invoice, 'id' | 'number'>) 
   downloadFile(`/invoices/${encodeURIComponent(id)}/pdf`, `${number}.pdf`);
 export const recordPayment = ({ id, ...input }: PaymentInput & { id: string }) =>
   post<Invoice>(`/admin/invoices/${id}/payment`, input);
-export const sendInvoice = ({ id, ...input }: NotifyChoice & { id: string }) =>
-  post<Invoice>(`/admin/invoices/${id}/notify`, input);
+export const sendInvoice = ({ id }: { id: string }) =>
+  apiClient<Invoice>(`/admin/invoices/${id}/notify`, { method: 'POST' });
 export const cancelInvoice = ({ id, ...input }: { id: string; reason: string }) =>
   post<Invoice>(`/admin/invoices/${id}/cancel`, input);

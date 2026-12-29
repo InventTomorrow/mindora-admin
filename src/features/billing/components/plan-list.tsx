@@ -8,6 +8,8 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Icons } from '@/components/icons';
 import PageContainer from '@/components/layout/page-container';
 import { ListEmpty } from '@/components/list-empty';
+import { Badge } from '@/components/ui/badge';
+import { ManageOptionsSheet } from '@/features/managed-options/manage-options-sheet';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -16,6 +18,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getErrorMessage } from '@/lib/api-error';
 import { formatMoney } from '@/lib/money';
@@ -29,6 +39,12 @@ import { PlanSheet } from './plan-sheet';
 type Editing = Plan | 'new' | null;
 
 const TABS = ['active', 'archived'] as const;
+const VISIBILITIES = ['all', 'PUBLIC', 'PRIVATE'] as const;
+const VISIBILITY_OPTIONS = [
+  { value: 'all', label: 'All visibility' },
+  { value: 'PUBLIC', label: 'Public' },
+  { value: 'PRIVATE', label: 'Private' }
+];
 
 export function PlanList() {
   const { data: plans } = useSuspenseQuery(planQueries.list());
@@ -36,29 +52,63 @@ export function PlanList() {
     'tab',
     parseAsStringLiteral(TABS).withDefault('active').withOptions({ history: 'push' })
   );
+  const [visibility, setVisibility] = useQueryState(
+    'visibility',
+    parseAsStringLiteral(VISIBILITIES).withDefault('all')
+  );
   const [editing, setEditing] = useState<Editing>(null);
-  const active = plans.filter((plan) => plan.status === 'ACTIVE');
-  const archived = plans.filter((plan) => plan.status === 'ARCHIVED');
+  const visible = plans.filter(
+    (plan) => visibility === 'all' || (plan.visibility ?? 'PUBLIC') === visibility
+  );
+  const active = visible.filter((plan) => plan.status === 'ACTIVE');
+  const archived = visible.filter((plan) => plan.status === 'ARCHIVED');
 
   return (
     <PageContainer
       pageTitle='Plans'
       pageDescription='What people can subscribe to, and what each plan costs.'
       pageHeaderAction={
-        <Button onClick={() => setEditing('new')}>
-          <Icons.add /> Add a plan
-        </Button>
+        <>
+          <ManageOptionsSheet
+            group='plan-features'
+            trigger={<Button variant='outline'>Manage features</Button>}
+          />
+          <Button onClick={() => setEditing('new')}>
+            <Icons.add data-icon='inline-start' /> Add a plan
+          </Button>
+        </>
       }
     >
       <Tabs value={tab} onValueChange={(value) => void setTab(value)} className='max-w-3xl gap-5'>
-        <TabsList>
-          <TabsTrigger value='active' className='px-3'>
-            Active ({active.length})
-          </TabsTrigger>
-          <TabsTrigger value='archived' className='px-3'>
-            Archived ({archived.length})
-          </TabsTrigger>
-        </TabsList>
+        <div className='flex flex-wrap items-center gap-2'>
+          <TabsList>
+            <TabsTrigger value='active' className='px-3'>
+              Active ({active.length})
+            </TabsTrigger>
+            <TabsTrigger value='archived' className='px-3'>
+              Archived ({archived.length})
+            </TabsTrigger>
+          </TabsList>
+          <Select
+            items={VISIBILITY_OPTIONS}
+            value={visibility}
+            onValueChange={(value) => void setVisibility(value)}
+          >
+            <SelectTrigger aria-label='Filter by visibility'>
+              <Icons.eye aria-hidden />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {VISIBILITY_OPTIONS.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
         <TabsContent value='active'>
           {active.length > 0 ? (
             <PlanRows plans={active} onEdit={setEditing} />
@@ -66,7 +116,11 @@ export function PlanList() {
             <ListEmpty
               icon='pro'
               title='No active plans'
-              description='Add a plan so users can subscribe.'
+              description={
+                visibility === 'all'
+                  ? 'Add a plan so users can subscribe.'
+                  : 'Try a different visibility filter.'
+              }
             />
           )}
         </TabsContent>
@@ -77,7 +131,11 @@ export function PlanList() {
             <ListEmpty
               icon='archive'
               title='No archived plans'
-              description='Archive a plan to stop offering it. People already on it keep it.'
+              description={
+                visibility === 'all'
+                  ? 'Archived plans appear here.'
+                  : 'Try a different visibility filter.'
+              }
             />
           )}
         </TabsContent>
@@ -93,7 +151,12 @@ function PlanRows({ plans, onEdit }: { plans: Plan[]; onEdit: (plan: Plan) => vo
       {plans.map((plan) => (
         <li key={plan.id} aria-label={plan.name} className='flex items-start gap-4 p-4'>
           <div className='min-w-0 flex-1'>
-            <h2 className='font-medium'>{plan.name}</h2>
+            <div className='flex flex-wrap items-center gap-2'>
+              <h2 className='font-medium'>{plan.name}</h2>
+              <Badge variant='outline'>
+                {plan.visibility === 'PRIVATE' ? 'Private' : 'Public'}
+              </Badge>
+            </div>
             {plan.features.length > 0 && (
               <ul aria-label='What’s included' className='mt-1 flex flex-col gap-1 text-sm'>
                 {plan.features.map((feature) => (

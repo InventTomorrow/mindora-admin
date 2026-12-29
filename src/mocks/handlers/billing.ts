@@ -66,6 +66,23 @@ function assertPrices(prices: RegionalPrice[], main: Currency) {
   throw new MockHttpError(422, 'PRICE_REPEATED', `The price in ${main} is already the main one`);
 }
 
+function assertPlanFeatures(ids: string[], current: string[] = []) {
+  const options = getDb().managedOptions.filter(
+    (option) => option.kind === 'PLAN_FEATURE' && ids.includes(option.id)
+  );
+  if (
+    options.length !== ids.length ||
+    options.filter((item) => item.visible).length < 3 ||
+    options.some((item) => !item.visible && !current.includes(item.id))
+  ) {
+    throw new MockHttpError(
+      422,
+      'PLAN_FEATURES_REQUIRED',
+      'Choose at least three visible plan features'
+    );
+  }
+}
+
 const planRoutes: MockRoute[] = [
   {
     method: 'GET',
@@ -86,10 +103,12 @@ const planRoutes: MockRoute[] = [
     handle: ({ body }) => {
       const input = parseBody(planInputSchema, body);
       assertPlanNameIsFree(input.name);
+      assertPlanFeatures(input.featureIds);
       const db = getDb();
       assertPrices(input.prices, db.settings.currency);
       const plan: PlanRecord = {
         ...input,
+        features: [],
         id: newId('plan'),
         currency: db.settings.currency,
         status: 'ACTIVE'
@@ -106,6 +125,7 @@ const planRoutes: MockRoute[] = [
       const plan = getDb().plans.find((p) => p.id === params.id);
       if (!plan) throw notFound('plan');
       const change = parseBody(planUpdateSchema, body);
+      if (change.featureIds) assertPlanFeatures(change.featureIds, plan.featureIds);
       if (change.prices) assertPrices(change.prices, plan.currency);
       const isActive = (change.status ?? plan.status) === 'ACTIVE';
       if (isActive) assertPlanNameIsFree(change.name ?? plan.name, plan.id);
@@ -127,6 +147,20 @@ const planRoutes: MockRoute[] = [
           409,
           'PLAN_IN_USE',
           `People have subscribed to ${plan.name}. Archive it instead`
+        );
+      }
+      if (
+        db.invoices.some(
+          (invoice) =>
+            invoice.status === 'UNPAID' &&
+            invoice.source === 'MANUAL' &&
+            invoice.plan?.id === plan.id
+        )
+      ) {
+        throw new MockHttpError(
+          409,
+          'PLAN_INVOICE_PENDING',
+          'This plan has unpaid invoices. Archive it to keep those invoices payable.'
         );
       }
       db.plans = db.plans.filter((p) => p !== plan);
@@ -171,26 +205,69 @@ function chargePlan(
   input: InvoiceInput['plan'],
   currency: Currency,
   /** The plan an invoice being edited already has. It may have been archived since. */
-  current?: string
-): Pick<InvoiceRecord, 'plan' | 'lines' | 'period'> {
-  if (!input) return { plan: null, lines: [], period: null };
+  current?: Pick<InvoiceRecord, 'currency' | 'plan' | 'planInterval'>
+): Pick<InvoiceRecord, 'plan' | 'lines' | 'period' | 'planInterval'> {
+  if (!input) return { plan: null, lines: [], period: null, planInterval: null };
   const plan = getDb().plans.find((p) => p.id === input.id);
   const isOffered = plan?.status === 'ACTIVE' && planPriceIn(plan, currency) !== null;
-  if (!plan || (!isOffered && plan.id !== current)) {
+  const samePlan = current && plan?.id === current.plan?.id;
+  if (!plan || (!isOffered && (!samePlan || current.currency !== currency))) {
     throw new MockHttpError(422, 'PLAN_UNAVAILABLE', `This plan isn’t offered in ${currency}`);
   }
   const { quantity, unitPrice, startsOn: start } = input;
+  const interval = (samePlan && current.planInterval) || plan.interval;
   return {
     plan: { id: plan.id, name: plan.name },
     lines: [{ description: plan.name, quantity, unitPrice }],
-    period: { start, end: periodEndOf(start, plan.interval) }
+    planInterval: interval,
+    period: { start, end: periodEndOf(start, interval, quantity) }
   };
+}
+
+function activatePlan(invoice: InvoiceRecord) {
+  const { userId, plan, planInterval, period, lines, currency } = invoice;
+  if (!plan || !planInterval || !period) return;
+  if (!getDb().plans.some((product) => product.id === plan.id)) throw notFound('plan');
+  if (period.end <= today()) {
+    throw new MockHttpError(
+      422,
+      'INVOICE_PERIOD_ENDED',
+      'Edit the invoice to choose a plan period that has not ended'
+    );
+  }
+  const existing = getDb().subscriptions.find((subscription) => subscription.userId === userId);
+  if (existing && existing.status !== 'ENDED') {
+    throw new MockHttpError(409, 'ALREADY_SUBSCRIBED', 'This reader already has a subscription');
+  }
+  const subscription: SubscriptionRecord = {
+    id: existing?.id ?? newId('sub'),
+    userId,
+    planId: plan.id,
+    biller: 'DIRECT',
+    status: period.start > today() ? 'SCHEDULED' : 'ACTIVE',
+    price: lines[0].unitPrice,
+    currency,
+    interval: planInterval,
+    startedOn: period.start,
+    periodStart: period.start,
+    periodEnd: period.end,
+    periodsBilled: 0,
+    invoiceManaged: true
+  };
+  if (existing) Object.assign(existing, subscription);
+  else getDb().subscriptions.push(subscription);
 }
 
 const nameExtras = (lines: InvoiceInput['lines']) =>
   lines.map((line) => ({ ...line, description: line.description ?? 'Other charge' }));
 
 const invoiceRoutes: MockRoute[] = [
+  {
+    method: 'GET',
+    path: '/admin/billing-worker',
+    permission,
+    handle: () => ({ lastSuccessAt: new Date().toISOString(), created: 0, backlog: 0 })
+  },
   {
     method: 'GET',
     path: '/admin/invoices',
@@ -206,7 +283,11 @@ const invoiceRoutes: MockRoute[] = [
             .toLowerCase()
             .includes(search) &&
           matchesStatus(invoice, statuses) &&
-          (!sources.length || sources.includes(invoice.source))
+          (query.get('delivery') !== 'FAILED' ||
+            invoice.deliveries.findLast(({ channel }) => channel === 'EMAIL')?.status ===
+              'FAILED') &&
+          (!sources.length ||
+            sources.includes(invoice.requestedByReader ? 'READER_REQUEST' : invoice.source))
       );
       const fields = {
         name: (invoice: Invoice) => invoice.number,
@@ -224,7 +305,7 @@ const invoiceRoutes: MockRoute[] = [
     path: '/admin/invoices',
     permission,
     handle: ({ body, user: adminUser }) => {
-      const { notify, plan, lines, ...input } = parseBody(invoiceInputSchema, body);
+      const { notify, payment, plan, lines, ...input } = parseBody(invoiceInputSchema, body);
       const db = getDb();
       if (!db.users.some((user) => user.id === input.userId)) {
         throw new MockHttpError(422, 'USER_UNKNOWN', 'This user no longer exists');
@@ -237,17 +318,25 @@ const invoiceRoutes: MockRoute[] = [
         id: newId('inv'),
         number: nextNumber(),
         source: 'MANUAL',
-        status: 'UNPAID',
+        status: payment ? 'PAID' : 'UNPAID',
         issuedOn: today(),
-        payment: null,
+        payment: payment
+          ? { ...payment, paidOn: payment.paidOn ?? today(), recordedBy: userRef(adminUser) }
+          : null,
         cancelReason: null,
         deliveries: [],
         createdBy: userRef(adminUser),
         subscriptionId: null,
         overdueReported: false
       };
+      if (invoice.payment) {
+        if (invoice.payment.paidOn > today()) {
+          throw new MockHttpError(422, 'PAID_IN_FUTURE', 'A payment can’t be in the future');
+        }
+        activatePlan(invoice);
+      }
       db.invoices.push(invoice);
-      notifyReader(invoice, notify, 'INVOICE');
+      notifyReader(invoice, notify ?? db.settings.invoiceNotify, 'INVOICE');
       return toInvoice(invoice);
     }
   },
@@ -272,7 +361,7 @@ const invoiceRoutes: MockRoute[] = [
           'Invoices made for a subscription can’t be edited. Cancel it and create another'
         );
       }
-      const charged = chargePlan(plan, input.currency, invoice.plan?.id);
+      const charged = chargePlan(plan, input.currency, invoice);
       return toInvoice(
         Object.assign(invoice, input, charged, {
           lines: [...charged.lines, ...nameExtras(lines)],
@@ -314,6 +403,7 @@ const invoiceRoutes: MockRoute[] = [
       if (payment.paidOn > today()) {
         throw new MockHttpError(422, 'PAID_IN_FUTURE', 'A payment can’t be in the future');
       }
+      activatePlan(invoice);
       invoice.status = 'PAID';
       invoice.payment = { ...payment, recordedBy: userRef(adminUser) };
       const saved = toInvoice(invoice);
@@ -335,7 +425,7 @@ const invoiceRoutes: MockRoute[] = [
     permission,
     handle: ({ params, body }) => {
       const invoice = findInvoice(params.id);
-      const choice = parseBody(notifyChoiceSchema, body);
+      const choice = body ? parseBody(notifyChoiceSchema, body) : getDb().settings.invoiceNotify;
       assertUnpaid(invoice);
       notifyReader(invoice, choice, invoice.deliveries.length ? 'REMINDER' : 'INVOICE');
       return toInvoice(invoice);
@@ -434,6 +524,7 @@ const subscriptionRoutes: MockRoute[] = [
         throw new MockHttpError(409, 'SUBSCRIPTION_ENDED', 'This subscription has ended');
       }
       subscription.status = status;
+      if (status === 'ENDED') subscription.periodEnd = today();
       return toSubscription(subscription);
     }
   }

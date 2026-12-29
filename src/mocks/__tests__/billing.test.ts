@@ -39,6 +39,21 @@ function only(change: Partial<SubscriptionRecord>) {
 }
 
 describe('automatic invoices', () => {
+  it('creates one payable renewal for a prepaid plan and waits for payment', () => {
+    const subscription = only({ invoiceManaged: true });
+    setDay('2026-02-28');
+    runBilling();
+    runBilling();
+    expect(subscription.status).toBe('ENDED');
+    expect(getDb().invoices).toHaveLength(1);
+    expect(getDb().invoices[0]).toMatchObject({
+      status: 'UNPAID',
+      source: 'SUBSCRIPTION',
+      planInterval: 'MONTH',
+      period: { start: '2026-02-28', end: '2026-03-28' }
+    });
+  });
+
   it('bills a period once, on the day it ends', () => {
     const subscription = only({});
     setDay('2026-02-27');
@@ -161,7 +176,7 @@ describe('invoices made by dashboard users', () => {
     );
     expect(body).toMatchObject({
       plan: { id: 'plan_yearly', name: 'Premium yearly' },
-      period: { start: '2026-02-01', end: '2027-02-01' },
+      period: { start: '2026-02-01', end: '2028-02-01' },
       lines: [{ description: 'Premium yearly', unitPrice: 5000 }, { description: 'Other charge' }],
       total: 10100
     });

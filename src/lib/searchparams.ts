@@ -17,6 +17,7 @@ export const searchParamsCache = createSearchParamsCache({
   editor: parseAsString,
   plan: parseAsString,
   source: parseAsString,
+  delivery: parseAsString,
   biller: parseAsString,
   rating: parseAsString
 });

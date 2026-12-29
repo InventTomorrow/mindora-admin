@@ -20,7 +20,7 @@ import { userMutations, userQueries } from '../api/queries';
 import type { UserDetail } from '../api/types';
 import { EditUser } from './user-sheet';
 
-type Open = 'edit' | 'password' | 'sign-out' | 'delete' | null;
+type Open = 'edit' | 'sign-out' | 'delete' | null;
 
 export function UserMenu({ user }: { user: UserDetail }) {
   const router = useRouter();
@@ -29,12 +29,6 @@ export function UserMenu({ user }: { user: UserDetail }) {
   const close = () => setOpen(null);
   const onOpenChange = (isOpen: boolean) => !isOpen && close();
 
-  const sendPassword = useMutation({
-    ...userMutations.sendPasswordLink(),
-    onSuccess: () => toast.success(`Password link sent to ${user.email}`),
-    onError: (error) => toast.error(getErrorMessage(error, 'Couldn’t send the link. Try again.')),
-    onSettled: close
-  });
   const signOut = useMutation({
     ...userMutations.revokeSessions(),
     onSuccess: () => toast.success(`${user.name} is signed out everywhere`),
@@ -74,9 +68,6 @@ export function UserMenu({ user }: { user: UserDetail }) {
           <DropdownMenuItem onClick={() => setOpen('edit')}>
             <Icons.edit /> Edit
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setOpen('password')}>
-            <Icons.lock /> Send a password link
-          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setOpen('sign-out')}>
             <Icons.logout /> Sign out everywhere
           </DropdownMenuItem>
@@ -87,15 +78,6 @@ export function UserMenu({ user }: { user: UserDetail }) {
         </DropdownMenuContent>
       </DropdownMenu>
       <EditUser user={user} open={open === 'edit'} onClose={close} />
-      <ConfirmDialog
-        open={open === 'password'}
-        onOpenChange={onOpenChange}
-        title={`Send ${user.name} a password link?`}
-        description={`It goes to ${user.email}. Their current password works until they choose a new one.`}
-        confirmLabel='Send link'
-        loading={sendPassword.isPending}
-        onConfirm={() => sendPassword.mutate(user.id)}
-      />
       <ConfirmDialog
         open={open === 'sign-out'}
         onOpenChange={onOpenChange}
