@@ -30,21 +30,31 @@ export function ComboboxField({
   placeholder = 'Select an option',
   searchPlaceholder = 'Search',
   emptyMessage = 'Nothing matches',
-  clearLabel
+  clearLabel,
+  allowCreate = false
 }: BaseFieldProps & {
-  options: { value: string; label: string; disabled?: boolean }[];
+  options: { value: string; label: string; disabled?: boolean; keywords?: string[] }[];
   placeholder?: string;
   searchPlaceholder?: string;
   emptyMessage?: string;
   /** Adds a first choice that empties the field, such as "No editor". */
   clearLabel?: string;
+  allowCreate?: boolean;
 }) {
   const field = useFieldContext<string>();
   const fieldId = useFieldId();
   const isInvalid = useFieldInvalid();
   const [open, setOpen] = React.useState(false);
+  const [search, setSearch] = React.useState('');
   const selected = options.find((o) => o.value === field.state.value);
   const listboxId = `${fieldId}-listbox`;
+  const candidate = search.trim().replace(/\s+/g, ' ');
+  const canCreate =
+    allowCreate &&
+    candidate &&
+    !options.some(({ value, label, keywords = [] }) =>
+      [value, label, ...keywords].some((entry) => entry.toLowerCase() === candidate.toLowerCase())
+    );
 
   return (
     <Field data-invalid={isInvalid}>
@@ -56,7 +66,10 @@ export function ComboboxField({
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) field.handleBlur();
+          if (!next) {
+            setSearch('');
+            field.handleBlur();
+          }
         }}
       >
         <PopoverTrigger
@@ -83,7 +96,10 @@ export function ComboboxField({
         </PopoverTrigger>
         <PopoverContent className='w-(--anchor-width) p-0'>
           <Command>
-            <CommandInput placeholder={searchPlaceholder} />
+            <CommandInput
+              placeholder={searchPlaceholder}
+              onValueChange={allowCreate ? setSearch : undefined}
+            />
             <CommandList id={listboxId}>
               <CommandEmpty>{emptyMessage}</CommandEmpty>
               <CommandGroup>
@@ -93,6 +109,7 @@ export function ComboboxField({
                     keywords={[clearLabel]}
                     onSelect={() => {
                       field.handleChange('');
+                      setSearch('');
                       setOpen(false);
                     }}
                   >
@@ -107,9 +124,10 @@ export function ComboboxField({
                     key={opt.value}
                     value={opt.value}
                     disabled={opt.disabled}
-                    keywords={[opt.label]}
+                    keywords={[opt.label, ...(opt.keywords ?? [])]}
                     onSelect={(next) => {
                       field.handleChange(next);
+                      setSearch('');
                       setOpen(false);
                     }}
                   >
@@ -122,6 +140,20 @@ export function ComboboxField({
                     {opt.label}
                   </CommandItem>
                 ))}
+                {canCreate && (
+                  <CommandItem
+                    value={`add-${candidate}`}
+                    keywords={[candidate]}
+                    onSelect={() => {
+                      field.handleChange(candidate);
+                      setSearch('');
+                      setOpen(false);
+                    }}
+                  >
+                    <Icons.add className='mr-2 h-4 w-4' />
+                    Add “{candidate}”
+                  </CommandItem>
+                )}
               </CommandGroup>
             </CommandList>
           </Command>

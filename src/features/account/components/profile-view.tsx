@@ -115,6 +115,8 @@ function NameForm({ account }: { account: Account }) {
           children={(field) => (
             <field.TextField
               label='Full name'
+              placeholder='e.g. Alex Morgan'
+              icon={Icons.user}
               required
               autoComplete='name'
               description='Your team sees it next to your work.'
@@ -177,6 +179,7 @@ function PasswordForm() {
           children={(field) => (
             <field.TextField
               label='Current password'
+              placeholder='Enter your current password'
               required
               type='password'
               autoComplete='current-password'
@@ -188,6 +191,7 @@ function PasswordForm() {
           children={(field) => (
             <field.TextField
               label='New password'
+              placeholder='Choose a new password'
               required
               type='password'
               autoComplete='new-password'
@@ -200,6 +204,7 @@ function PasswordForm() {
           children={(field) => (
             <field.TextField
               label='New password again'
+              placeholder='Re-enter your new password'
               required
               type='password'
               autoComplete='new-password'

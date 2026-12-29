@@ -2,11 +2,12 @@
 
 import type { DateRange } from 'react-day-picker';
 
-import { type Column, type RowData, Subscribe } from '@tanstack/react-table';
+import type { Column, RowData } from '@tanstack/react-table';
 import * as React from 'react';
 
 import type { DataTableFeatures } from '@/lib/data-table-features';
 
+import { DataTableFilterControl, type FilterControl } from './data-table-filter-control';
 import { formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -53,28 +54,32 @@ interface DataTableDateFilterProps<TData extends RowData> {
   column: Column<DataTableFeatures, TData>;
   title?: string;
   multiple?: boolean;
+  control?: FilterControl;
 }
 
 export function DataTableDateFilter<TData extends RowData>({
   column,
+  control,
+  title = column.columnDef.meta?.label ?? column.id,
   ...props
 }: DataTableDateFilterProps<TData>) {
   return (
-    <Subscribe source={column.table.atoms.columnFilters} selector={() => column.getFilterValue()}>
-      {(filterValue) => (
-        <DataTableDateFilterContent column={column} columnFilterValue={filterValue} {...props} />
+    <DataTableFilterControl column={column} control={control}>
+      {(filterControl) => (
+        <DataTableDateFilterContent title={title} control={filterControl} {...props} />
       )}
-    </Subscribe>
+    </DataTableFilterControl>
   );
 }
 
-function DataTableDateFilterContent<TData extends RowData>({
-  column,
-  title = column.columnDef.meta?.label ?? column.id,
+function DataTableDateFilterContent({
+  title,
   multiple,
-  columnFilterValue
-}: DataTableDateFilterProps<TData> & {
-  columnFilterValue: unknown;
+  control: { value: columnFilterValue, onValueChange: setFilterValue }
+}: {
+  title: string;
+  multiple?: boolean;
+  control: FilterControl;
 }) {
   const dir = useDirection();
   const selectedDates = React.useMemo<DateSelection>(() => {
@@ -98,27 +103,27 @@ function DataTableDateFilterContent<TData extends RowData>({
   const onSelect = React.useCallback(
     (date: Date | DateRange | undefined) => {
       if (!date) {
-        column.setFilterValue(undefined);
+        setFilterValue(undefined);
         return;
       }
 
       if (multiple && !('getTime' in date)) {
         const from = date.from?.getTime();
         const to = date.to?.getTime();
-        column.setFilterValue(from || to ? [from, to] : undefined);
+        setFilterValue(from || to ? [from, to] : undefined);
       } else if (!multiple && 'getTime' in date) {
-        column.setFilterValue(date.getTime());
+        setFilterValue(date.getTime());
       }
     },
-    [column, multiple]
+    [setFilterValue, multiple]
   );
 
   const onReset = React.useCallback(
     (event: React.MouseEvent) => {
       event.stopPropagation();
-      column.setFilterValue(undefined);
+      setFilterValue(undefined);
     },
-    [column]
+    [setFilterValue]
   );
 
   const hasValue = React.useMemo(() => {

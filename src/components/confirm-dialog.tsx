@@ -22,6 +22,8 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   destructive = false,
   loading,
+  confirmDisabled,
+  actionClassName,
   onConfirm,
   children
 }: {
@@ -33,6 +35,8 @@ export function ConfirmDialog({
   cancelLabel?: string;
   destructive?: boolean;
   loading?: boolean;
+  confirmDisabled?: boolean;
+  actionClassName?: string;
   onConfirm: () => void;
   children?: ReactNode;
 }) {
@@ -45,10 +49,14 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogCancel className={actionClassName} disabled={loading}>
+            {cancelLabel}
+          </AlertDialogCancel>
           <LoadingButton
             variant={destructive ? 'destructive' : 'default'}
             loading={loading}
+            disabled={confirmDisabled}
+            className={actionClassName}
             onClick={onConfirm}
           >
             {confirmLabel}

@@ -2,7 +2,7 @@ import { PageLoader } from '@/components/layout/page-loader';
 import Providers from '@/components/layout/providers';
 import { Splash } from '@/components/layout/splash';
 import { fontSans } from '@/components/themes/font.config';
-import { Toaster } from '@/components/ui/sonner';
+import { NotificationToaster } from '@/features/notifications/components/notification-toaster';
 import type { Metadata, Viewport } from 'next';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import type { ReactNode } from 'react';
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <PageLoader />
         <NuqsAdapter>
           <Providers>
-            <Toaster />
+            <NotificationToaster />
             {children}
           </Providers>
         </NuqsAdapter>

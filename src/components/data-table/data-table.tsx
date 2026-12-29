@@ -40,6 +40,9 @@ interface DataTableProps<TData extends RowData> extends React.ComponentProps<'di
   emptyState?: React.ReactNode;
   /** Total for the whole list, such as "24 books". Shown while nothing is selected. */
   summary?: string;
+  /** Alternate rendering of the current page using the same pagination and selection. */
+  pageContent?: React.ReactNode;
+  pageSizeLabel?: string;
 }
 
 export function DataTable<TData extends RowData>({
@@ -47,6 +50,8 @@ export function DataTable<TData extends RowData>({
   actionBar,
   emptyState,
   summary,
+  pageContent,
+  pageSizeLabel,
   children,
   className,
   'aria-label': ariaLabel,
@@ -64,20 +69,26 @@ export function DataTable<TData extends RowData>({
     >
       {children}
       {/* Local layout patch: table fills the remaining page height and scrolls on both axes */}
-      <div className='relative flex min-h-96 flex-1'>
-        <div className='absolute inset-0 isolate flex overflow-hidden rounded-lg border'>
-          {/* ui/table's overflow-x wrapper would trap the sticky header; let ScrollArea own both axes */}
-          <ScrollArea className='h-full w-full [&_[data-slot=table-container]]:overflow-visible'>
-            <DataTableLayout table={table} aria-label={ariaLabel} aria-labelledby={ariaLabelledBy}>
-              <DataTableHeader table={table} />
-              <DataTableBody table={table} emptyState={emptyState} />
-            </DataTableLayout>
-            <ScrollBar orientation='horizontal' />
-          </ScrollArea>
+      {pageContent ?? (
+        <div className='relative flex min-h-96 flex-1'>
+          <div className='absolute inset-0 isolate flex overflow-hidden rounded-lg border'>
+            {/* ui/table's overflow-x wrapper would trap the sticky header; let ScrollArea own both axes */}
+            <ScrollArea className='h-full w-full [&_[data-slot=table-container]]:overflow-visible'>
+              <DataTableLayout
+                table={table}
+                aria-label={ariaLabel}
+                aria-labelledby={ariaLabelledBy}
+              >
+                <DataTableHeader table={table} />
+                <DataTableBody table={table} emptyState={emptyState} />
+              </DataTableLayout>
+              <ScrollBar orientation='horizontal' />
+            </ScrollArea>
+          </div>
         </div>
-      </div>
+      )}
       <div className='flex flex-col gap-2.5'>
-        <DataTablePagination table={table} summary={summary} />
+        <DataTablePagination table={table} summary={summary} pageSizeLabel={pageSizeLabel} />
         {actionBar ? <DataTableActionBar table={table} actionBar={actionBar} /> : null}
       </div>
     </div>
@@ -132,7 +143,10 @@ function DataTableHeader<TData extends RowData>({ table }: DataTableHeaderProps<
         // z-30 keeps the sticky header above pinned body cells (z-20) while scrolling
         <TableHeader className='sticky top-0 z-30 bg-muted'>
           {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id} className='group/row'>
+            <TableRow
+              key={headerGroup.id}
+              className='group/row data-[state=selected]:bg-primary/12 data-[state=selected]:hover:bg-primary/15'
+            >
               {headerGroup.headers.map((header) => (
                 <DataTableHeadCell
                   key={header.id}
@@ -230,7 +244,10 @@ function DataTableRowImpl<TData extends RowData>({ row }: DataTableRowProps<TDat
       })}
     >
       {({ isSelected }) => (
-        <TableRow data-state={isSelected ? 'selected' : undefined} className='group/row'>
+        <TableRow
+          data-state={isSelected ? 'selected' : undefined}
+          className='group/row data-[state=selected]:bg-primary/12 data-[state=selected]:hover:bg-primary/15'
+        >
           {row.getVisibleCells().map((cell) => (
             <DataTableCell key={cell.id} cell={cell} pinned={cell.column.getIsPinned()} />
           ))}
@@ -273,6 +290,6 @@ function DataTableActionBar<TData extends RowData>({
 
 function getCellClassName(pinned: ColumnPinningPosition) {
   return pinned
-    ? 'overflow-hidden bg-background transition-colors group-hover/row:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))] group-has-aria-expanded/row:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))] group-data-[state=selected]/row:bg-muted'
+    ? 'overflow-hidden bg-background transition-colors group-hover/row:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))] group-has-aria-expanded/row:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))] group-data-[state=selected]/row:bg-primary/12'
     : 'overflow-hidden';
 }

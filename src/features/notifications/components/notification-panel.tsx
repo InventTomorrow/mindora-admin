@@ -27,8 +27,8 @@ export function NotificationPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div className='flex items-center gap-1 border-b py-2 pr-2 pl-4'>
-        <PopoverTitle className='mr-auto text-base font-semibold'>Notifications</PopoverTitle>
+      <div className='flex flex-wrap items-center gap-2 border-b px-3 py-2'>
+        <PopoverTitle className='me-auto text-base font-semibold'>Notifications</PopoverTitle>
         <LoadingButton
           variant='ghost'
           size='sm'
@@ -105,7 +105,7 @@ function PanelSkeleton() {
       <span className='sr-only'>Loading notifications</span>
       {[0, 1, 2].map((row) => (
         <div key={row} className='flex gap-3 p-4'>
-          <Skeleton className='size-5' />
+          <Skeleton className='size-9 rounded-lg' />
           <div className='flex flex-1 flex-col gap-2'>
             <Skeleton className='h-4 w-3/5' />
             <Skeleton className='h-4 w-4/5' />
