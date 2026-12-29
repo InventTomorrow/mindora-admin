@@ -44,12 +44,12 @@ function InviteForm({ onDone }: { onDone: () => void }) {
   const [inviteUrl, setInviteUrl] = useState('');
   const mutation = useMutation({
     ...teamMutations.invite(),
-    onSuccess: ({ email, invitePath }) => {
+    onSuccess: ({ email, invitePath, emailQueued }) => {
       if (invitePath) {
         setInviteUrl(new URL(invitePath, window.location.origin).href);
         return;
       }
-      toast.success(`Invite sent to ${email}`);
+      toast.success(emailQueued ? `Invite queued for ${email}` : `Invite sent to ${email}`);
       onDone();
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: teamQueries.all() })
@@ -123,7 +123,8 @@ function InviteForm({ onDone }: { onDone: () => void }) {
             <field.TextField
               label='Work email'
               type='email'
-              placeholder='you@company.com'
+              placeholder='teammate@company.com'
+              icon={Icons.mail}
               autoComplete='off'
             />
           )}

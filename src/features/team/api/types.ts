@@ -15,6 +15,7 @@ export type TeamMember = {
   activeSessions: number;
   /** Shown once when email delivery is unavailable. */
   invitePath?: string;
+  emailQueued?: boolean;
   /** Mock backend only: stands in for the invite email. */
   previewInvitePath?: string;
 };
