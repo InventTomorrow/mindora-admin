@@ -42,13 +42,6 @@ export const navGroups: NavGroup[] = [
         permission: 'billing.manage'
       },
       {
-        title: 'Subscriptions',
-        url: '/dashboard/subscriptions',
-        icon: 'renew',
-        shortcut: ['g', 's'],
-        permission: 'billing.manage'
-      },
-      {
         title: 'Invoices',
         url: '/dashboard/invoices',
         icon: 'invoice',

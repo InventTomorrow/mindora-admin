@@ -10,9 +10,12 @@ import type { UserNotification } from '@/features/notifications/api/types';
 import type { ReviewStatus } from '@/features/reviews/api/types';
 import type { Settings } from '@/features/settings/schemas/settings';
 import type { MemberStatus } from '@/features/team/api/types';
+import type { Currency } from '@/lib/money';
 import type { Channel } from '@/lib/channels';
 import type { UserRole } from '@/lib/permissions';
-import { createBilling } from './seed-billing';
+import { LANGUAGE_OPTIONS } from '@/features/books/constants/options';
+import type { ManagedOption } from '@/features/managed-options/api';
+import { createBilling, seedFeatureId } from './seed-billing';
 import { createContent, createReviews } from './seed-content';
 import {
   SEED_AUTHOR_PROFILES,
@@ -127,16 +130,21 @@ export type UserRecord = {
   joinedAt: string;
   suspension: { reason: string | null; at: string } | null;
   billingChannels: Channel[];
+  countryCode?: string | null;
+  preferredCurrency?: Currency | null;
 };
 
 export type PlanRecord = Omit<Plan, 'subscriberCount'>;
 
 // All fixture subscriptions include a full price and period.
 export type SubscriptionRecord = {
-  [K in Exclude<keyof Subscription, 'user' | 'plan'>]: NonNullable<Subscription[K]>;
+  [K in Exclude<keyof Subscription, 'user' | 'plan' | 'invoiceManaged'>]: NonNullable<
+    Subscription[K]
+  >;
 } & {
   userId: string;
   planId: string;
+  invoiceManaged?: boolean;
   /** Full periods already behind it, counted from `startedOn`. */
   periodsBilled: number;
 };
@@ -154,6 +162,7 @@ export type NotificationRecord = UserNotification & { userId: string };
 export type MockDb = {
   users: UserRecord[];
   plans: PlanRecord[];
+  managedOptions: ManagedOption[];
   subscriptions: SubscriptionRecord[];
   invoices: InvoiceRecord[];
   settings: Settings;
@@ -255,8 +264,53 @@ function createDb(): MockDb {
     })
   );
 
+  const billing = createBilling();
+  const featureNames = [
+    ...new Set([
+      ...billing.plans.flatMap((plan) => plan.features),
+      'Unlimited saved books',
+      'Book summaries',
+      'Chapter summary cards',
+      'Study flashcards',
+      'Practice quizzes',
+      'Summary highlights',
+      'Learning progress'
+    ])
+  ];
+  const audienceNames = [
+    ...new Set([
+      'General readers',
+      'Students and lifelong learners',
+      'Professionals',
+      'Founders and small business owners',
+      ...books.flatMap((book) => (book.audience ? [book.audience] : []))
+    ])
+  ];
   return {
-    ...createBilling(),
+    ...billing,
+    managedOptions: [
+      ...featureNames.map((name): ManagedOption => ({
+        id: seedFeatureId(name),
+        kind: 'PLAN_FEATURE',
+        key: name.toLowerCase(),
+        name,
+        visible: true
+      })),
+      ...LANGUAGE_OPTIONS.map(({ value, label }): ManagedOption => ({
+        id: `language_${value}`,
+        kind: 'LANGUAGE',
+        key: value,
+        name: label,
+        visible: true
+      })),
+      ...audienceNames.map((name): ManagedOption => ({
+        id: `audience_${toSlug(name)}`,
+        kind: 'AUDIENCE',
+        key: name,
+        name,
+        visible: true
+      }))
+    ],
     notifications: createNotifications(),
     preferences: new Map(),
     adminUsers: SEED_ADMIN_USERS.map((person, i) => ({

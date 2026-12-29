@@ -2,7 +2,6 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import {
   cancelInvoice,
   createPlan,
-  createSubscription,
   deleteInvoice,
   deletePlan,
   downloadInvoice,
@@ -49,7 +48,6 @@ export const subscriptionQueries = {
 };
 
 export const subscriptionMutations = {
-  create: () => mutationOptions({ mutationFn: createSubscription }),
   update: () => mutationOptions({ mutationFn: updateSubscription })
 };
 
@@ -63,7 +61,9 @@ export const invoiceQueries = {
   detail: (id: string) =>
     queryOptions({
       queryKey: [...invoiceQueries.all(), 'detail', id] as const,
-      queryFn: () => getInvoice(id)
+      queryFn: () => getInvoice(id),
+      refetchInterval: (query) =>
+        query.state.data?.deliveries.some((delivery) => delivery.status === 'QUEUED') ? 5000 : false
     })
 };
 

@@ -7,8 +7,15 @@ type Period = NonNullable<Invoice['period']>;
 export const formatPeriod = ({ start, end }: Period) =>
   `${formatDay(start)} to ${formatDay(addDays(end, -1))}`;
 
-export function describePeriod(startsOn: Date | undefined, interval: PlanInterval) {
-  if (!startsOn) return undefined;
+export const planPeriodEnd = (start: string, interval: PlanInterval, quantity: number) =>
+  addMonths(start, quantity * (interval === 'YEAR' ? 12 : 1));
+
+export function describePeriod(
+  startsOn: Date | undefined,
+  interval: PlanInterval,
+  quantity: number
+) {
+  if (!startsOn || !Number.isInteger(quantity) || quantity < 1 || quantity > 999) return;
   const start = toCalendarDate(startsOn);
-  return `Covers ${formatPeriod({ start, end: addMonths(start, interval === 'YEAR' ? 12 : 1) })}.`;
+  return `Covers ${formatPeriod({ start, end: planPeriodEnd(start, interval, quantity) })}.`;
 }

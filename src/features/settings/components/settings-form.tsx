@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { FormSection } from '@/components/forms/form-section';
+import { Icons } from '@/components/icons';
 import { MutationError } from '@/components/forms/mutation-error';
 import { NotifyFields } from '@/components/forms/notify-fields';
 import { UnsavedChangesWarning } from '@/components/unsaved-changes/store';
@@ -14,6 +15,7 @@ import { settingsSchema, type Settings, type SettingsFormValues } from '../schem
 
 const toValues = (settings: Settings): SettingsFormValues => ({
   ...settings,
+  invoiceNotify: settings.invoiceNotify ?? { mode: 'PREFERENCES', channels: [] },
   businessAddress: settings.businessAddress ?? ''
 });
 
@@ -49,7 +51,12 @@ export function SettingsForm() {
         <form.AppField
           name='businessName'
           children={(field) => (
-            <field.TextField label='Name' required autoComplete='organization' />
+            <field.TextField
+              label='Name'
+              placeholder='e.g. Acme Publishing'
+              required
+              autoComplete='organization'
+            />
           )}
         />
         <form.AppField
@@ -57,6 +64,8 @@ export function SettingsForm() {
           children={(field) => (
             <field.TextField
               label='Billing email'
+              placeholder='billing@company.com'
+              icon={Icons.mail}
               required
               type='email'
               autoComplete='off'
@@ -66,7 +75,13 @@ export function SettingsForm() {
         />
         <form.AppField
           name='businessAddress'
-          children={(field) => <field.TextareaField label='Address' rows={3} />}
+          children={(field) => (
+            <field.TextareaField
+              label='Address'
+              placeholder='Street, city, postal code and country'
+              rows={3}
+            />
+          )}
         />
       </FormSection>
 
@@ -79,7 +94,7 @@ export function SettingsForm() {
                 label='Default currency'
                 required
                 options={CURRENCY_OPTIONS}
-                description='New plans are priced in it, and readers everywhere see that price. Existing plans and invoices keep theirs.'
+                description='New plans are priced in it, and readers use it when a regional price is unavailable. Existing plans and invoices keep theirs.'
               />
             )}
           />
@@ -88,20 +103,39 @@ export function SettingsForm() {
             children={(field) => (
               <field.TextField
                 label='Days to pay'
+                placeholder='e.g. 30'
                 required
                 type='number'
                 min={0}
                 max={90}
-                description='Sets the due date. You can change it on each invoice you create.'
+                description='Default for invoices without a plan and for automatic renewals.'
               />
             )}
           />
         </div>
+        <form.AppField
+          name='paymentInstructions'
+          children={(field) => (
+            <field.TextareaField
+              label='Reader payment instructions'
+              rows={4}
+              maxLength={1000}
+              description='Shown on unpaid invoices in the reader app. Include payment methods and what to use as the transfer reference.'
+            />
+          )}
+        />
+      </FormSection>
+
+      <FormSection
+        title='Invoice delivery'
+        description='Applies to invoices and reminders sent from the dashboard, including paid invoices.'
+      >
+        <NotifyFields form={form} fields='invoiceNotify' label='Tell the user' allowNone />
       </FormSection>
 
       <FormSection
         title='Automatic invoices'
-        description='When a subscription period ends, we create an unpaid invoice for it. Choose how the user hears about it.'
+        description='Choose how to send invoices for subscriptions on automatic billing.'
       >
         <NotifyFields form={form} fields='automaticNotify' label='Tell the user' allowNone />
       </FormSection>

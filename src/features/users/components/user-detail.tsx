@@ -2,6 +2,7 @@
 
 import { useSuspenseQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { FactList } from '@/components/fact-list';
 import { Icons } from '@/components/icons';
 import PageContainer from '@/components/layout/page-container';
@@ -16,7 +17,6 @@ import {
 } from '@/features/billing/constants/options';
 import { CreateInvoiceLink } from '@/features/billing/components/create-invoice-link';
 import { SubscriptionActions } from '@/features/billing/components/subscription-actions';
-import { StartSubscription } from '@/features/billing/components/subscription-sheet';
 import { describePeriodEnd } from '@/features/billing/utils/describe-subscription';
 import { useBreadcrumbTitle } from '@/hooks/use-breadcrumbs';
 import { formatDay } from '@/lib/calendar-date';
@@ -27,12 +27,21 @@ import { userQueries } from '../api/queries';
 import { USER_STATUS } from '../constants/options';
 import { EmailUnverified } from './email-unverified';
 import { Owes } from './owes';
+import { PasswordLinkPanel } from './password-link-panel';
 import { SuspendButton } from './suspend-button';
 import { UserMenu } from './user-menu';
 
 export function UserDetail({ id }: { id: string }) {
   const { data: user } = useSuspenseQuery(userQueries.detail(id));
   useBreadcrumbTitle(user.name);
+  const region: [string, ReactNode][] = user.countryCode
+    ? [
+        [
+          'Region',
+          new Intl.DisplayNames('en', { type: 'region' }).of(user.countryCode) ?? user.countryCode
+        ]
+      ]
+    : [];
 
   return (
     <PageContainer
@@ -66,6 +75,7 @@ export function UserDetail({ id }: { id: string }) {
                   : 'Not verified'
               ],
               ['Joined', formatDate(user.joinedAt)],
+              ...region,
               ['Owes', <Owes key='owes' user={user} />],
               [
                 'Billing messages',
@@ -76,13 +86,16 @@ export function UserDetail({ id }: { id: string }) {
             ]}
           />
         </section>
+        {!user.suspension && (
+          <PasswordLinkPanel key={`${user.id}:${user.email}`} id={user.id} email={user.email} />
+        )}
         <section className='flex flex-col gap-3'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <h2 className='text-base font-semibold'>Subscription</h2>
             {user.subscription && user.subscription.status !== 'ENDED' ? (
               <SubscriptionActions subscription={user.subscription} />
             ) : (
-              <StartSubscription user={user} variant='outline' />
+              <CreateInvoiceLink userId={user.id} subscription />
             )}
           </div>
           <SubscriptionFacts subscription={user.subscription} />
@@ -115,7 +128,7 @@ function SubscriptionFacts({ subscription }: { subscription: Subscription | null
             : `${plan.name}, ${formatMoney(price, currency)} ${INTERVAL_LABELS[interval]}`
         ],
         ['Status', <StatusLabel key='status' {...SUBSCRIPTION_STATUS[status]} />],
-        ['Since', startedOn ? formatDay(startedOn) : 'Not reported'],
+        ['Starts on', startedOn ? formatDay(startedOn) : 'Not reported'],
         ['Billed by', BILLER_LABELS[biller]],
         ['When the period ends', describePeriodEnd(subscription)]
       ]}

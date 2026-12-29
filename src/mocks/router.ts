@@ -11,6 +11,7 @@ import { contentRoutes } from './handlers/content';
 import { dashboardRoutes } from './handlers/dashboard';
 import { importRoutes } from './handlers/imports';
 import { imageRoutes } from './handlers/images';
+import { optionRoutes } from './handlers/options';
 import { notificationRoutes } from './handlers/notifications';
 import { reviewRoutes } from './handlers/reviews';
 import { settingsRoutes } from './handlers/settings';
@@ -31,6 +32,7 @@ const routes: MockRoute[] = [
   ...categoryRoutes,
   ...authorRoutes,
   ...bookRoutes,
+  ...optionRoutes,
   ...contentRoutes,
   ...importRoutes,
   ...imageRoutes,

@@ -34,7 +34,7 @@ export function InvoiceDetail({ id }: { id: string }) {
             <PaymentFacts invoice={invoice} />
           </section>
           <section className='flex flex-col gap-2 border-t pt-6'>
-            <h2 className='text-sm font-semibold'>Sent to {invoice.user.name}</h2>
+            <h2 className='text-sm font-semibold'>Delivery to {invoice.user.name}</h2>
             <DeliveryLog invoice={invoice} />
           </section>
           <p className='text-muted-foreground border-t pt-6 text-sm'>
@@ -88,7 +88,7 @@ function DeliveryLog({ invoice: { deliveries } }: { invoice: Invoice }) {
   return (
     <ol className='flex flex-col gap-3 text-sm'>
       {deliveries.toReversed().map((delivery) => (
-        <li key={`${delivery.at}-${delivery.channel}`}>
+        <li key={delivery.id ?? `${delivery.at}-${delivery.channel}`}>
           <p>
             {CHANNEL_LABELS[delivery.channel]}
             {delivery.kind === 'REMINDER' && ', reminder'}
@@ -96,6 +96,8 @@ function DeliveryLog({ invoice: { deliveries } }: { invoice: Invoice }) {
           <p className='text-muted-foreground'>
             {delivery.status === 'FAILED' ? (
               <StatusLabel label='Couldn’t be delivered' icon='alertCircle' tone='destructive' />
+            ) : delivery.status === 'QUEUED' ? (
+              'Queued for delivery'
             ) : (
               <RelativeTime value={delivery.at} />
             )}

@@ -4,7 +4,6 @@ import {
   getUser,
   getUsers,
   revokeUserSessions,
-  sendPasswordLink,
   sendVerification,
   setSuspension,
   verifyEmail
@@ -29,7 +28,6 @@ export const userMutations = {
   setSuspension: () => mutationOptions({ mutationFn: setSuspension }),
   verifyEmail: () => mutationOptions({ mutationFn: verifyEmail }),
   sendVerification: () => mutationOptions({ mutationFn: sendVerification }),
-  sendPasswordLink: () => mutationOptions({ mutationFn: sendPasswordLink }),
   revokeSessions: () => mutationOptions({ mutationFn: revokeUserSessions }),
   remove: () => mutationOptions({ mutationFn: deleteUser })
 };

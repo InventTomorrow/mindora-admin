@@ -16,11 +16,13 @@ export const settingsSchema = z.object({
     .nullable()
     .transform((value) => value || null),
   currency: z.enum(CURRENCIES),
+  paymentInstructions: z.string().trim().max(1000).nullable().optional(),
   paymentTermsDays: z
     .number('Enter a number of days')
     .int('Use whole days')
     .min(0, 'Use 0 or more')
     .max(90, 'Use 90 or fewer'),
+  invoiceNotify: notifyChoiceSchema.default({ mode: 'PREFERENCES', channels: [] }),
   /** For invoices made automatically when a subscription period ends. */
   automaticNotify: notifyChoiceSchema
 });

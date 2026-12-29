@@ -30,14 +30,17 @@ export const INVOICE_STATUS_OPTIONS = (['OVERDUE', ...INVOICE_STATUSES] as const
   label: INVOICE_STATUS[value].label
 }));
 
-export const SOURCE_LABELS: Record<Invoice['source'], string> = {
+export const SOURCE_LABELS: Record<Invoice['source'] | 'READER_REQUEST', string> = {
   MANUAL: 'Dashboard user',
+  READER_REQUEST: 'Reader request',
   SUBSCRIPTION: 'Subscription, automatically'
 };
-export const SOURCE_OPTIONS = (['SUBSCRIPTION', 'MANUAL'] as const).map((value) => ({
-  value,
-  label: SOURCE_LABELS[value]
-}));
+export const SOURCE_OPTIONS = (['SUBSCRIPTION', 'MANUAL', 'READER_REQUEST'] as const).map(
+  (value) => ({
+    value,
+    label: SOURCE_LABELS[value]
+  })
+);
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   ONLINE: 'Paid in the app',
@@ -68,6 +71,7 @@ export const BILLER_OPTIONS = BILLERS.map((value) => ({ value, label: BILLER_LAB
 
 export const SUBSCRIPTION_STATUS: Record<SubscriptionStatus, StatusStyle> = {
   ACTIVE: { label: 'Active', icon: 'circleCheck', tone: 'success' },
+  SCHEDULED: { label: 'Scheduled', icon: 'calendar', tone: 'neutral' },
   ENDING: { label: 'Cancelled, still running', icon: 'clock', tone: 'warning' },
   ENDED: { label: 'Ended', icon: 'circleX', tone: 'neutral' }
 };

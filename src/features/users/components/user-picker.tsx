@@ -10,6 +10,8 @@ import {
   ComboboxItem,
   ComboboxList
 } from '@/components/ui/combobox';
+import { Icons } from '@/components/icons';
+import { InputGroupAddon } from '@/components/ui/input-group';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useFieldContext, useFieldId, useFieldInvalid } from '@/lib/form-context';
@@ -55,7 +57,11 @@ export function UserPicker({ label }: { label: string }) {
           placeholder='Search name or email'
           aria-invalid={isInvalid}
           aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
-        />
+        >
+          <InputGroupAddon>
+            <Icons.account aria-hidden />
+          </InputGroupAddon>
+        </ComboboxInput>
         <ComboboxContent>
           <ComboboxEmpty>
             {isError ? 'Couldn’t load users. Type again to retry.' : 'No users match'}
