@@ -2,7 +2,8 @@ import type { SectionName } from '@/features/book-content/schemas/content';
 import { IMPORT_STAGES, type BookImport, type ImportStage } from '@/features/imports/api/types';
 import { extensionOf } from '@/features/imports/schemas/import';
 import { readFileName } from '@/features/imports/utils/book-name';
-import { getDb, newId, type ImportRecord, type SectionRecord } from './db';
+import { bookPath } from '@/lib/catalog-paths';
+import { catalogSlug, getDb, newId, type ImportRecord, type SectionRecord } from './db';
 import { writeDraft } from './draft-writer';
 import { notifyUsers } from './notify-users';
 
@@ -59,7 +60,18 @@ function findOrAddAuthor(name: string) {
   const known = authors.find((author) => author.name.toLowerCase() === name.toLowerCase());
   if (known) return known.id;
   const id = newId('author');
-  authors.push({ id, name, bio: null, websiteUrl: null, updatedAt: iso(Date.now()) });
+  authors.push({
+    id,
+    name,
+    bio: null,
+    websiteUrl: null,
+    profileImageUrl: null,
+    eraStartYear: null,
+    eraEndYear: null,
+    isAlive: null,
+    nationality: null,
+    updatedAt: iso(Date.now())
+  });
   return id;
 }
 
@@ -83,6 +95,7 @@ export function enqueue(item: ImportRecord) {
   const bookId = newId('book');
   db.books.push({
     id: bookId,
+    slug: catalogSlug(title, 'book', db.books),
     title,
     subtitle: null,
     authorIds: author ? [findOrAddAuthor(author)] : [],
@@ -205,7 +218,7 @@ function finish(item: ImportRecord, at: number) {
       topic: 'BOOKS',
       title: `${book.title} is ready to check`,
       body: 'The AI wrote a draft of every part. Read it and correct it before it’s approved.',
-      href: `/dashboard/books/${book.id}/visual-summary`
+      href: bookPath(book) + '/chapters-summary'
     },
     { to: item.userId }
   );
@@ -226,7 +239,7 @@ export function toImport(item: ImportRecord): BookImport {
       : null,
     progress: Math.floor(done * 100),
     queuePosition: status === 'QUEUED' ? waitingInLine().indexOf(item) + 1 : null,
-    book: book ? { id: book.id, title: book.title } : null,
+    book: book ? { id: book.id, slug: book.slug, title: book.title } : null,
     duplicateOf,
     error,
     createdAt

@@ -16,7 +16,7 @@ import { findBook, toUserRef } from './books';
 
 const EMPTY: SectionValues = {
   'visual-summary': { theme: DEFAULT_THEME, cards: [] },
-  summary: { items: [] },
+  summary: { paragraphs: [] },
   flashcards: { items: [] },
   quiz: { items: [] },
   about: { introduction: '', mainIdeas: [], learnings: [], audience: '' }
@@ -105,7 +105,7 @@ export const contentRoutes: MockRoute[] = [
           cards: experience.cards.length,
           problemCards: countProblemCards(experience)
         },
-        summary: { points: valueOf(content, 'summary').items.length },
+        summary: { paragraphs: valueOf(content, 'summary').paragraphs.length },
         flashcards: countShown(valueOf(content, 'flashcards').items),
         quiz: countShown(valueOf(content, 'quiz').items),
         about: { isComplete: Object.values(about).every((part) => part.length > 0) },

@@ -74,7 +74,11 @@ async function forward(request: NextRequest, ctx: RouteContext<'/api/admin/[...p
 
   return result.status === 204
     ? new NextResponse(null, { status: 204 })
-    : NextResponse.json(result.body, { status: result.status });
+    : NextResponse.json(result.body, {
+        status: result.status,
+        ...(path[0] === 'users' &&
+          path[2] === 'password-link' && { headers: { 'Cache-Control': 'no-store' } })
+      });
 }
 
 export { forward as DELETE, forward as GET, forward as PATCH, forward as POST, forward as PUT };

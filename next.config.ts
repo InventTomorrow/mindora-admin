@@ -23,6 +23,18 @@ const baseConfig: NextConfig = {
     // Failures are logged with console.error, so those have to survive the build
     removeConsole: process.env.NODE_ENV === 'production' && { exclude: ['error', 'warn'] }
   },
+  redirects: async () => [
+    {
+      source: '/dashboard/invoices/new',
+      destination: '/dashboard/invoices?create=true',
+      permanent: false
+    },
+    {
+      source: '/dashboard/subscriptions',
+      destination: '/dashboard/invoices?view=subscriptions',
+      permanent: false
+    }
+  ],
   headers: async () => [{ source: '/:path*', headers: securityHeaders }]
 };
 

@@ -1,5 +1,12 @@
 import * as z from 'zod';
-import { ANIMATIONS, LIST_LIMITS, themeFields, type CardType } from './card-contract';
+import {
+  ANIMATIONS,
+  chapterStyleSchema,
+  LIST_LIMITS,
+  MAX_CHAPTER_DETAILS,
+  themeFields,
+  type CardType
+} from './card-contract';
 
 /**
  * A visual summary while people are still working on it: the same shape as a release, but text can
@@ -18,6 +25,7 @@ const draft = <T extends CardType, C extends z.ZodRawShape>(type: T, content: C)
     visual: z
       .object({ url: text(2000), altText: text(300), placement: z.enum(['top', 'bottom']) })
       .nullable(),
+    chapterStyle: chapterStyleSchema.optional(),
     animation: z.enum(ANIMATIONS)
   });
 
@@ -29,27 +37,35 @@ const question = {
   feedback: text(1000)
 };
 
-export const cardDraftSchema = z.discriminatedUnion('type', [
-  draft('hook', {}),
-  draft('concept', {}),
-  draft('comparison', items(LIST_LIMITS.comparison.max)),
-  draft('mindset_shift', items(LIST_LIMITS.mindset_shift.max)),
-  draft('framework', items(LIST_LIMITS.framework.max)),
-  draft('process', items(LIST_LIMITS.process.max)),
-  draft('case_study', { verified: z.boolean() }),
-  draft('data_insight', {
-    unit: text(20),
-    points: z
-      .array(z.object({ label: text(160), value: z.number().nullable() }))
-      .max(LIST_LIMITS.data_insight.max),
-    source: text(300)
-  }),
-  draft('scenario', question),
-  draft('quiz', question),
-  draft('reflection', { prompts: lines(LIST_LIMITS.reflection.max) }),
-  draft('action_plan', { tasks: lines(LIST_LIMITS.action_plan.max) }),
-  draft('recap', { takeaways: lines(LIST_LIMITS.recap.max) })
-]);
+export const cardDraftSchema = z
+  .discriminatedUnion('type', [
+    draft('hook', {}),
+    draft('concept', { body: text(MAX_CHAPTER_DETAILS) }),
+    draft('comparison', items(LIST_LIMITS.comparison.max)),
+    draft('mindset_shift', items(LIST_LIMITS.mindset_shift.max)),
+    draft('framework', items(LIST_LIMITS.framework.max)),
+    draft('process', items(LIST_LIMITS.process.max)),
+    draft('case_study', { verified: z.boolean() }),
+    draft('data_insight', {
+      unit: text(20),
+      points: z
+        .array(z.object({ label: text(160), value: z.number().nullable() }))
+        .max(LIST_LIMITS.data_insight.max),
+      source: text(300)
+    }),
+    draft('scenario', question),
+    draft('quiz', question),
+    draft('reflection', { prompts: lines(LIST_LIMITS.reflection.max) }),
+    draft('action_plan', { tasks: lines(LIST_LIMITS.action_plan.max) }),
+    draft('recap', { takeaways: lines(LIST_LIMITS.recap.max) })
+  ])
+  .refine(
+    (card) => (card.chapterStyle ? card.type === 'concept' : card.content.body.length <= 1000),
+    {
+      path: ['content', 'body'],
+      message: 'Use 1,000 characters or fewer for a card with the original layout'
+    }
+  );
 export type CardDraft = z.infer<typeof cardDraftSchema>;
 export type DraftOf<T extends CardType> = Extract<CardDraft, { type: T }>;
 

@@ -29,12 +29,14 @@ interface DataTablePaginationProps<TData extends RowData> extends React.Componen
   table: ReactTable<DataTableFeatures, TData, unknown>;
   pageSizeOptions?: number[];
   summary?: string;
+  pageSizeLabel?: string;
 }
 
 export function DataTablePagination<TData extends RowData>({
   table,
   pageSizeOptions = [10, 20, 30, 40, 50],
   summary,
+  pageSizeLabel,
   className,
   ...props
 }: DataTablePaginationProps<TData>) {
@@ -56,6 +58,7 @@ export function DataTablePagination<TData extends RowData>({
           visibleSelectedRowCount={visibleSelectedRowCount}
           pageSizeOptions={pageSizeOptions}
           summary={summary}
+          pageSizeLabel={pageSizeLabel}
           className={className}
           {...props}
         />
@@ -74,6 +77,7 @@ interface DataTablePaginationContentProps<
   visibleSelectedRowCount: number;
   pageSizeOptions: number[];
   summary?: string;
+  pageSizeLabel?: string;
 }
 
 function DataTablePaginationContent<TData extends RowData>({
@@ -84,6 +88,7 @@ function DataTablePaginationContent<TData extends RowData>({
   visibleSelectedRowCount,
   pageSizeOptions,
   summary,
+  pageSizeLabel = 'Rows per page',
   className,
   ...props
 }: DataTablePaginationContentProps<TData>) {
@@ -108,10 +113,10 @@ function DataTablePaginationContent<TData extends RowData>({
                 : ''
             }`}
       </div>
-      <div className='flex items-center gap-2 sm:gap-6 lg:gap-8'>
-        <div className='hidden items-center gap-2 sm:flex'>
+      <div className='flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6 lg:gap-x-8'>
+        <div className='flex items-center gap-2'>
           <p id={pageSizeLabelId} className='text-sm font-medium whitespace-nowrap'>
-            Rows per page
+            {pageSizeLabel}
           </p>
           <Select
             value={`${pageSize}`}

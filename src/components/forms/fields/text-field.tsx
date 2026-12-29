@@ -1,7 +1,9 @@
 'use client';
 
 import * as React from 'react';
+import { IconInput } from '@/components/forms/icon-input';
 import { PasswordInput } from '@/components/forms/password-input';
+import type { Icon } from '@/components/icons';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
@@ -23,14 +25,32 @@ export function TextField({
   label,
   description,
   required,
+  icon,
+  className,
   ...inputProps
-}: BaseFieldProps & Omit<React.ComponentProps<typeof Input>, 'value' | 'onChange' | 'onBlur'>) {
+}: BaseFieldProps &
+  Omit<React.ComponentProps<typeof Input>, 'value' | 'onChange' | 'onBlur'> & { icon?: Icon }) {
   const field = useFieldContext<string | number | undefined>();
   const fieldId = useFieldId();
   const isInvalid = useFieldInvalid();
   const isValidating = field.state.meta.isValidating;
   const isPassword = inputProps.type === 'password';
   const Control = isPassword ? PasswordInput : Input;
+  const controlProps: React.ComponentProps<typeof Input> = {
+    id: fieldId,
+    name: field.name,
+    value: field.state.value ?? '',
+    onBlur: field.handleBlur,
+    onChange: (event) => {
+      const value = event.target.value;
+      field.handleChange(
+        inputProps.type === 'number' ? (value === '' ? undefined : Number(value)) : value
+      );
+    },
+    'aria-invalid': isInvalid,
+    'aria-describedby': isInvalid ? `${fieldId}-error` : undefined,
+    ...inputProps
+  };
 
   return (
     <Field data-invalid={isInvalid}>
@@ -39,29 +59,23 @@ export function TextField({
         {required && ' *'}
       </FieldLabel>
       <div className='relative'>
-        <Control
-          id={fieldId}
-          name={field.name}
-          value={field.state.value ?? ''}
-          onBlur={field.handleBlur}
-          onChange={(e) =>
-            field.handleChange(
-              inputProps.type === 'number'
-                ? e.target.value === ''
-                  ? undefined
-                  : Number(e.target.value)
-                : e.target.value
-            )
-          }
-          aria-invalid={isInvalid}
-          aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
-          {...inputProps}
-          className={cn(
-            inputProps.className,
-            isPassword && '[&::-ms-reveal]:hidden',
-            isPassword && (isValidating ? 'pr-16' : 'pr-11')
-          )}
-        />
+        {icon && !isPassword ? (
+          <IconInput
+            {...controlProps}
+            icon={icon}
+            className={className}
+            inputClassName={isValidating ? 'pr-9' : undefined}
+          />
+        ) : (
+          <Control
+            {...controlProps}
+            className={cn(
+              className,
+              isPassword && '[&::-ms-reveal]:hidden',
+              isPassword && (isValidating ? 'pr-16' : 'pr-11')
+            )}
+          />
+        )}
         {isValidating && (
           <Spinner
             className={cn(

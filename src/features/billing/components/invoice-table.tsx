@@ -1,7 +1,7 @@
 'use client';
 
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useDeferredValue } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
 import { ListEmpty } from '@/components/list-empty';
@@ -13,11 +13,17 @@ import { DEFAULT_PAGE_SIZE } from '@/lib/searchparams';
 import { invoiceQueries } from '../api/queries';
 import type { InvoicesResponse } from '../api/types';
 import { INVOICE_FACETS } from '../constants/options';
+import { parseAsString, useQueryState } from 'nuqs';
 import { CreateInvoiceLink } from './create-invoice-link';
 import { invoiceColumns } from './invoice-columns';
 
 export function InvoiceTable() {
-  const filters = useListFilters(INVOICE_FACETS);
+  const baseFilters = useListFilters(INVOICE_FACETS);
+  const [delivery] = useQueryState('delivery', parseAsString);
+  const filters = useMemo(
+    () => ({ ...baseFilters, delivery: delivery ?? undefined }),
+    [baseFilters, delivery]
+  );
   // Keeps the current rows on screen while the next ones load
   const deferredFilters = useDeferredValue(filters);
   const { data } = useSuspenseQuery(invoiceQueries.list(deferredFilters));
@@ -29,7 +35,7 @@ export function InvoiceTable() {
     getRowId: (invoice) => invoice.id,
     initialState: { pagination: { pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE } }
   });
-  const isFiltered = filters.search || filters.status || filters.source;
+  const isFiltered = filters.search || filters.status || filters.source || filters.delivery;
 
   return (
     <div className='flex flex-1 flex-col gap-4'>

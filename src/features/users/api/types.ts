@@ -25,13 +25,22 @@ export type User = {
   hasOverdue: boolean;
   /** How this reader wants to hear about billing. They choose it in the app. */
   billingChannels: Channel[];
+  countryCode?: string | null;
+  preferredCurrency?: Currency | null;
 };
 
 export type UserDetail = User & {
   emailSent?: boolean;
+  emailQueued?: boolean;
   suspension: { reason: string | null; at: string } | null;
   subscription: Subscription | null;
   invoices: Invoice[];
+};
+
+export type PasswordLink = {
+  url: string;
+  expiresAt: string;
+  delivery: 'NOT_SENT' | 'QUEUED' | 'SENT' | 'FAILED';
 };
 
 export type UserFilters = {

@@ -64,6 +64,7 @@ function RequestLink({
               readOnly={!!invitation}
               onInput={clearError}
               type='email'
+              icon={Icons.mail}
               autoComplete='email'
               placeholder='you@company.com'
               className='h-10'

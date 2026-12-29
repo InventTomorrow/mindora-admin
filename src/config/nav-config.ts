@@ -21,7 +21,8 @@ export const navGroups: NavGroup[] = [
         url: '/dashboard/categories',
         icon: 'categories',
         shortcut: ['g', 'c']
-      }
+      },
+      { title: 'Tags', url: '/dashboard/tags', icon: 'tag' }
     ]
   },
   {
@@ -39,13 +40,6 @@ export const navGroups: NavGroup[] = [
         url: '/dashboard/plans',
         icon: 'pro',
         shortcut: ['g', 'p'],
-        permission: 'billing.manage'
-      },
-      {
-        title: 'Subscriptions',
-        url: '/dashboard/subscriptions',
-        icon: 'renew',
-        shortcut: ['g', 's'],
         permission: 'billing.manage'
       },
       {

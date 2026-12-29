@@ -1,10 +1,12 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { recordPayment } from '../api/service';
+import { useStaffVerification } from '@/features/auth/components/use-staff-verification';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { MutationError } from '@/components/forms/mutation-error';
-import { NotifyFields } from '@/components/forms/notify-fields';
+import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,20 +21,13 @@ import {
 import { FieldGroup } from '@/components/ui/field';
 import { userQueries } from '@/features/users/api/queries';
 import { fromCalendarDate, today } from '@/lib/calendar-date';
-import type { Channel } from '@/lib/channels';
 import { focusFirstError } from '@/lib/focus-first-error';
 import { useAppForm } from '@/lib/form';
 import { formatMoney } from '@/lib/money';
-import { invoiceMutations, invoiceQueries } from '../api/queries';
+import { invoiceMutations, invoiceQueries, planQueries, subscriptionQueries } from '../api/queries';
 import type { Invoice } from '../api/types';
 import { PAYMENT_METHOD_OPTIONS } from '../constants/options';
-import {
-  cancelInvoiceSchema,
-  paymentFormSchema,
-  sendFormSchema,
-  type PaymentFormValues,
-  type SendFormValues
-} from '../schemas/billing';
+import { cancelInvoiceSchema, paymentFormSchema, type PaymentFormValues } from '../schemas/billing';
 import { describeDelivery } from '../utils/describe-delivery';
 import { DownloadInvoice } from './download-invoice';
 import { InvoiceMenu } from './invoice-menu';
@@ -66,7 +61,7 @@ export function InvoiceActions({ invoice }: { invoice: Invoice }) {
       </Dialog>
       <Dialog open={dialog === 'send'} onOpenChange={onOpenChange}>
         <DialogContent>
-          <SendDialog invoice={invoice} onDone={close} />
+          <SendForm invoice={invoice} onDone={close} />
         </DialogContent>
       </Dialog>
       <Dialog open={dialog === 'cancel'} onOpenChange={onOpenChange}>
@@ -75,20 +70,6 @@ export function InvoiceActions({ invoice }: { invoice: Invoice }) {
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-/** Waits for how the user wants to hear about billing, so the form can say what will be sent. */
-function SendDialog({ invoice, onDone }: { invoice: Invoice; onDone: () => void }) {
-  const { data: user, isError } = useQuery(userQueries.detail(invoice.user.id));
-  if (user) return <SendForm invoice={invoice} preferred={user.billingChannels} onDone={onDone} />;
-  return (
-    <DialogHeader>
-      <DialogTitle>Send {invoice.number}</DialogTitle>
-      <DialogDescription role='status'>
-        {isError ? 'Couldn’t load this user’s preferences. Close this and try again.' : 'Loading'}
-      </DialogDescription>
-    </DialogHeader>
   );
 }
 
@@ -104,6 +85,8 @@ function useInvoiceCallbacks(onDone: () => void, message: (invoice: Invoice) => 
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: invoiceQueries.all() });
       void queryClient.invalidateQueries({ queryKey: userQueries.all() });
+      void queryClient.invalidateQueries({ queryKey: subscriptionQueries.all() });
+      void queryClient.invalidateQueries({ queryKey: planQueries.all() });
     }
   };
 }
@@ -147,8 +130,9 @@ function DialogForm({
 }
 
 function PaymentForm({ invoice, onDone }: { invoice: Invoice; onDone: () => void }) {
+  const { verify, confirmation } = useStaffVerification();
   const mutation = useMutation({
-    ...invoiceMutations.recordPayment(),
+    mutationFn: (input: Parameters<typeof recordPayment>[0]) => verify(() => recordPayment(input)),
     ...useInvoiceCallbacks(onDone, ({ number }) => `${number} marked as paid`)
   });
   const defaultValues: PaymentFormValues = {
@@ -169,7 +153,7 @@ function PaymentForm({ invoice, onDone }: { invoice: Invoice; onDone: () => void
   return (
     <DialogForm
       title={`Mark ${invoice.number} as paid`}
-      description={`For payments that didn’t go through the app. You’re confirming you received ${formatMoney(invoice.total, invoice.currency)}. This can’t be undone.`}
+      description={`For payments that didn’t go through the app. You’re confirming you received ${formatMoney(invoice.total, invoice.currency)}. This can’t be undone.${invoice.planInterval ? ' The plan will give this user access for the invoiced period.' : ''}`}
       error={mutation.error}
       onSubmit={() => void form.handleSubmit()}
       submit={
@@ -199,66 +183,39 @@ function PaymentForm({ invoice, onDone }: { invoice: Invoice; onDone: () => void
         children={(field) => (
           <field.TextField
             label='Reference'
+            placeholder='e.g. TXN-02486'
             autoComplete='off'
             description='Optional. The number on the bank statement or receipt.'
           />
         )}
       />
+      {confirmation}
     </DialogForm>
   );
 }
 
-function SendForm({
-  invoice,
-  preferred,
-  onDone
-}: {
-  invoice: Invoice;
-  preferred: Channel[];
-  onDone: () => void;
-}) {
+function SendForm({ invoice, onDone }: { invoice: Invoice; onDone: () => void }) {
   const mutation = useMutation({
     ...invoiceMutations.send(),
     ...useInvoiceCallbacks(onDone, describeDelivery)
-  });
-  const isSilent = preferred.length === 0;
-  const defaultValues: SendFormValues = {
-    notify: { mode: isSilent ? 'CHANNELS' : 'PREFERENCES', channels: [] }
-  };
-  const form = useAppForm({
-    defaultValues,
-    validators: { onSubmit: sendFormSchema },
-    onSubmitInvalid: focusFirstError,
-    onSubmit: ({ value }) =>
-      mutation.mutateAsync({ ...value.notify, id: invoice.id }).catch(() => undefined)
   });
   const isFirst = invoice.deliveries.length === 0;
 
   return (
     <DialogForm
       title={isFirst ? `Send ${invoice.number}` : `Send a reminder for ${invoice.number}`}
-      description={`${invoice.user.name} gets the amount, the due date and how to pay.`}
+      description={`${invoice.user.name} receives the amount and due date through the configured delivery channels.`}
       error={mutation.error}
-      onSubmit={() => void form.handleSubmit()}
+      onSubmit={() => mutation.mutate({ id: invoice.id })}
       submit={
-        <form.Subscribe selector={(s) => isSilent && s.values.notify.mode === 'PREFERENCES'}>
-          {(wouldSendNothing) => (
-            <form.AppForm>
-              <form.SubmitButton loadingLabel='Sending' disabled={wouldSendNothing}>
-                {isFirst ? 'Send invoice' : 'Send reminder'}
-              </form.SubmitButton>
-            </form.AppForm>
-          )}
-        </form.Subscribe>
+        <Button type='submit' disabled={mutation.isPending}>
+          {isFirst ? 'Send invoice' : 'Send reminder'}
+        </Button>
       }
     >
-      <NotifyFields
-        form={form}
-        fields='notify'
-        label='How to send it'
-        allowNone={false}
-        preferred={preferred}
-      />
+      <Link href='/dashboard/settings' className='text-sm underline underline-offset-4'>
+        View invoice delivery settings
+      </Link>
     </DialogForm>
   );
 }
@@ -295,6 +252,7 @@ function CancelForm({ invoice, onDone }: { invoice: Invoice; onDone: () => void 
         children={(field) => (
           <field.TextareaField
             label='Reason'
+            placeholder='Why are you voiding this invoice?'
             required
             description='Only dashboard users can see it.'
             rows={3}

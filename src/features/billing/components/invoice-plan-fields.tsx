@@ -1,6 +1,7 @@
 'use client';
 
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
+import { Icons } from '@/components/icons';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -13,7 +14,7 @@ import { fromCalendarDate, today } from '@/lib/calendar-date';
 import { withFieldGroup } from '@/lib/form';
 import { useFieldContext, useFieldId, useFieldInvalid } from '@/lib/form-context';
 import { formatMoney, toAmountText } from '@/lib/money';
-import type { Plan } from '../api/types';
+import type { Plan, PlanInterval } from '../api/types';
 import { INTERVAL_LABELS } from '../constants/options';
 import type { InvoiceFormValues } from '../schemas/billing';
 import { describePeriod } from '../utils/plan-period';
@@ -49,10 +50,12 @@ function PlanSelect({ plans }: { plans: Plan[] }) {
       <Select items={options} value={field.state.value?.id ?? NO_PLAN} onValueChange={choose}>
         <SelectTrigger
           id={fieldId}
+          className='w-full min-w-0'
           aria-invalid={isInvalid}
           aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
         >
-          <SelectValue />
+          <Icons.pro aria-hidden className='text-muted-foreground' />
+          <SelectValue className='min-w-0' />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
@@ -64,6 +67,9 @@ function PlanSelect({ plans }: { plans: Plan[] }) {
           </SelectGroup>
         </SelectContent>
       </Select>
+      {plans.length === 0 && (
+        <FieldDescription>No plans have a price in this currency.</FieldDescription>
+      )}
       {chosen && chosen.features.length > 0 && (
         <FieldDescription>Includes: {chosen.features.join(', ')}.</FieldDescription>
       )}
@@ -76,32 +82,65 @@ const defaultValues: Charges = { plan: null, lines: [] };
 
 export const InvoicePlanFields = withFieldGroup({
   defaultValues,
-  props: { plans: [] as Plan[], currency: 'USD' },
-  render: function InvoicePlanFieldsRender({ group, plans, currency }) {
+  props: {
+    plans: [],
+    currency: 'USD',
+    onPlanChange: () => {}
+  } as {
+    plans: Plan[];
+    currency: string;
+    onPlanChange: (plan: Charges['plan']) => void;
+    invoicePlanId?: string;
+    invoicePlanInterval?: PlanInterval;
+  },
+  render: function InvoicePlanFieldsRender({
+    group,
+    plans,
+    currency,
+    onPlanChange,
+    invoicePlanId,
+    invoicePlanInterval
+  }) {
     return (
-      <div className='flex flex-col gap-4'>
-        <group.AppField name='plan' children={() => <PlanSelect plans={plans} />} />
+      <FieldGroup>
+        <group.AppField
+          name='plan'
+          listeners={{ onChange: ({ value }) => onPlanChange(value) }}
+          children={() => <PlanSelect plans={plans} />}
+        />
         <group.Subscribe selector={(state) => state.values.plan}>
           {(chosen) => {
             const plan = plans.find((p) => p.id === chosen?.id);
             if (!chosen || !plan) return null;
+            const interval = (chosen.id === invoicePlanId && invoicePlanInterval) || plan.interval;
             return (
               <div
                 role='group'
                 aria-label={plan.name}
-                className='grid grid-cols-2 items-start gap-3 sm:grid-cols-[5.5rem_9rem_minmax(0,1fr)]'
+                className='grid grid-cols-2 items-start gap-4 sm:grid-cols-3'
               >
                 <group.AppField
                   name='plan.quantity'
+                  listeners={{
+                    onChange: ({ value }) => onPlanChange({ ...chosen, quantity: value ?? 0 })
+                  }}
                   children={(field) => (
-                    <field.TextField label='Quantity' type='number' min={1} max={999} />
+                    <field.TextField
+                      label={interval === 'MONTH' ? 'Months' : 'Years'}
+                      icon={Icons.listNumbers}
+                      type='number'
+                      min={1}
+                      max={999}
+                    />
                   )}
                 />
                 <group.AppField
                   name='plan.price'
                   children={(field) => (
                     <field.TextField
-                      label={`Price in ${currency}`}
+                      label={`Price per ${interval === 'MONTH' ? 'month' : 'year'} (${currency})`}
+                      icon={Icons.coins}
+                      placeholder='e.g. 12.50'
                       required
                       inputMode='decimal'
                       autoComplete='off'
@@ -111,11 +150,19 @@ export const InvoicePlanFields = withFieldGroup({
                 <div className='col-span-2 sm:col-span-1'>
                   <group.AppField
                     name='plan.startsOn'
+                    listeners={{
+                      onChange: ({ value }) =>
+                        onPlanChange({ ...chosen, startsOn: value ?? undefined })
+                    }}
                     children={(field) => (
                       <field.DatePickerField
                         label='Period starts'
                         required
-                        description={describePeriod(chosen.startsOn, plan.interval)}
+                        description={describePeriod(
+                          chosen.startsOn,
+                          plan.interval,
+                          chosen.quantity
+                        )}
                       />
                     )}
                   />
@@ -124,7 +171,7 @@ export const InvoicePlanFields = withFieldGroup({
             );
           }}
         </group.Subscribe>
-      </div>
+      </FieldGroup>
     );
   }
 });

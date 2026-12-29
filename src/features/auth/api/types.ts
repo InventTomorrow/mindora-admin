@@ -12,6 +12,13 @@ export type SessionResponse = {
   token: string;
   expiresAt: string;
   user: CurrentUser;
+  recoveryCodes?: string[];
 };
+
+export type StaffSignIn =
+  | CurrentUser
+  | { mfa: 'code' }
+  | { mfa: 'enroll'; secret: string; enrollment: string; recovering?: boolean }
+  | { recoveryCodes: string[] };
 
 export type InvitePreview = { email: string; role: UserRole; existingReader?: boolean };

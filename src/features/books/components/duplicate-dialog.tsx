@@ -1,5 +1,6 @@
 'use client';
 
+import { bookPath } from '@/lib/catalog-paths';
 import { Icons } from '@/components/icons';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { hasErrorCode } from '@/lib/api-error';
@@ -48,7 +49,7 @@ export function DuplicateDialog({
               </p>
             </div>
             <a
-              href={`/dashboard/books/${match.id}`}
+              href={bookPath(match)}
               target='_blank'
               rel='noreferrer'
               className='inline-flex items-center gap-1 font-medium underline underline-offset-4'

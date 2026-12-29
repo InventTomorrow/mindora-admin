@@ -1,5 +1,6 @@
 'use client';
 
+import { Icons } from '@/components/icons';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -7,7 +8,6 @@ import { FactList } from '@/components/fact-list';
 import { MutationError } from '@/components/forms/mutation-error';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
-import { UnsavedChangesWarning } from '@/components/unsaved-changes/store';
 import { hasErrorCode } from '@/lib/api-error';
 import { focusFirstError } from '@/lib/focus-first-error';
 import { useAppForm } from '@/lib/form';
@@ -17,6 +17,7 @@ import { useContentAccess } from '../hooks/use-content-access';
 import { useSaveSection } from '../hooks/use-section';
 import { aboutSchema, type About } from '../schemas/content';
 import { SectionConflictDialog } from './section-conflict-dialog';
+import { BOOK_TAB_FORM, BookSaveFooter, BookTabSaveRegistration } from './book-tab-save';
 import { SectionHeader } from './section-header';
 
 type Section = ContentSection<'about'>;
@@ -106,6 +107,7 @@ function AboutForm({ bookId, section }: { bookId: string; section: Section }) {
 
   return (
     <form
+      id={BOOK_TAB_FORM}
       noValidate
       className='max-w-2xl'
       onSubmit={(e) => {
@@ -120,6 +122,7 @@ function AboutForm({ bookId, section }: { bookId: string; section: Section }) {
             children={(field) => (
               <field.TextareaField
                 label='Introduction'
+                placeholder='What problem does this book help readers solve?'
                 rows={5}
                 maxLength={10_000}
                 description='Two or three sentences that make someone want to read on.'
@@ -132,6 +135,7 @@ function AboutForm({ bookId, section }: { bookId: string; section: Section }) {
               <field.TextListField
                 label='Main ideas'
                 itemLabel='Main idea'
+                placeholder='e.g. Small habits compound over time.'
                 addLabel='Add a main idea'
                 maxLength={500}
                 maxItems={100}
@@ -143,7 +147,8 @@ function AboutForm({ bookId, section }: { bookId: string; section: Section }) {
             children={(field) => (
               <field.TextListField
                 label='What readers learn'
-                description='Start with a verb: “Test an idea in days”.'
+                description='Start with a verb.'
+                placeholder='e.g. Test an idea in days.'
                 itemLabel='Learning'
                 addLabel='Add a learning'
                 maxLength={500}
@@ -154,7 +159,12 @@ function AboutForm({ bookId, section }: { bookId: string; section: Section }) {
           <form.AppField
             name='audience'
             children={(field) => (
-              <field.TextareaField label='Who should read it' rows={3} maxLength={5000} />
+              <field.TextareaField
+                label='Who should read it'
+                placeholder='e.g. First-time founders testing a business idea.'
+                rows={3}
+                maxLength={5000}
+              />
             )}
           />
         </FieldGroup>
@@ -171,28 +181,32 @@ function AboutForm({ bookId, section }: { bookId: string; section: Section }) {
 
       <form.Subscribe selector={(state) => !state.isDefaultValue}>
         {(isDirty) => (
-          <div className='bg-background sticky bottom-0 z-10 -mx-4 mt-8 flex flex-wrap items-center gap-2 border-t px-4 py-3 md:-mx-6 md:px-6 lg:mx-0 lg:px-0'>
-            <UnsavedChangesWarning isDirty={isDirty} />
-            <p role='status' className='text-muted-foreground mr-auto text-sm'>
-              {isDirty ? 'You have unsaved changes' : 'Everything is saved'}
-            </p>
+          <BookSaveFooter dirty={isDirty}>
+            <BookTabSaveRegistration canSave={isDirty} saving={mutation.isPending} />
             <Button
               type='button'
               variant='ghost'
+              size='lg'
+              className='cursor-pointer'
               disabled={!isDirty || mutation.isPending}
               onClick={() => {
                 mutation.reset();
                 form.reset();
               }}
             >
-              Discard
+              <Icons.close aria-hidden='true' data-icon='inline-start' /> Discard
             </Button>
             <form.AppForm>
-              <form.SubmitButton disabled={!isDirty} loadingLabel='Saving'>
-                Save changes
+              <form.SubmitButton
+                size='lg'
+                className='cursor-pointer'
+                disabled={!isDirty}
+                loadingLabel='Saving'
+              >
+                <Icons.check aria-hidden='true' data-icon='inline-start' /> Save changes
               </form.SubmitButton>
             </form.AppForm>
-          </div>
+          </BookSaveFooter>
         )}
       </form.Subscribe>
 

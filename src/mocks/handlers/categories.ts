@@ -7,7 +7,7 @@ import {
   tagInputSchema
 } from '@/features/categories/schemas/category';
 import { getDb, newId, type BookRecord, type CategoryRecord, type TagRecord } from '../db';
-import { MockHttpError, notFound, parseBody, type MockRoute } from '../http';
+import { MockHttpError, notFound, paginate, parseBody, type MockRoute } from '../http';
 
 const usesCategory = (id: string) => (book: BookRecord) =>
   book.primaryCategoryId === id || book.secondaryCategoryIds.includes(id);
@@ -96,10 +96,14 @@ export const categoryRoutes: MockRoute[] = [
   {
     method: 'GET',
     path: '/admin/categories',
-    handle: () =>
-      siblingsOf(null)
-        .flatMap((parent) => [parent, ...siblingsOf(parent.id)])
-        .map(toCategory)
+    handle: ({ query }) => {
+      const roots = siblingsOf(null);
+      const withChildren = (parents: CategoryRecord[]) =>
+        parents.flatMap((parent) => [parent, ...siblingsOf(parent.id)]).map(toCategory);
+      if (!query.has('page') && !query.has('pageSize')) return withChildren(roots);
+      const result = paginate(roots, query);
+      return { ...result, items: withChildren(result.items) };
+    }
   },
   {
     method: 'POST',
@@ -194,10 +198,16 @@ export const categoryRoutes: MockRoute[] = [
   {
     method: 'GET',
     path: '/admin/tags',
-    handle: () =>
-      getDb()
-        .tags.toSorted((a, b) => a.name.localeCompare(b.name))
-        .map(toTag)
+    handle: ({ query }) => {
+      const tags = getDb().tags.toSorted((a, b) => a.name.localeCompare(b.name));
+      if (!query.has('page') && !query.has('pageSize') && !query.has('q')) return tags.map(toTag);
+      const search = query.get('q')?.trim().toLowerCase() ?? '';
+      const result = paginate(
+        tags.filter((tag) => tag.name.toLowerCase().includes(search)),
+        query
+      );
+      return { ...result, items: result.items.map(toTag) };
+    }
   },
   {
     method: 'POST',

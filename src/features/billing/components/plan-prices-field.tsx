@@ -8,6 +8,7 @@ import {
   AccordionItem,
   AccordionTrigger
 } from '@/components/ui/accordion';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -25,10 +26,12 @@ export const convertPrices = (
   price: string,
   from: Currency,
   rates: ExchangeRates | undefined
-): Rows =>
-  rows.map((row) =>
+): Rows => {
+  if (!rates) return rows;
+  return rows.map((row) =>
     row.isCustom ? row : { ...row, price: convertText(price, from, row.currency, rates) }
   );
+};
 
 function convertText(price: string, from: Currency, to: Currency, rates?: ExchangeRates) {
   const cents = parseMoney(price);
@@ -38,7 +41,7 @@ function convertText(price: string, from: Currency, to: Currency, rates?: Exchan
 /** "12% above the converted 7.73", so a price set by hand can be compared at a glance. */
 function compare(price: string, converted: string) {
   const [mine, theirs] = [parseMoney(price), parseMoney(converted)];
-  if (!mine) return 'Not offered. Readers there pay the main price.';
+  if (!mine) return 'Readers see the main price when this is blank.';
   if (!theirs) return 'Set by hand';
   const percent = Math.round((mine / theirs - 1) * 100);
   if (percent === 0) return `Set by hand, same as the converted ${converted}`;
@@ -62,28 +65,28 @@ export const PlanPricesField = withFieldGroup({
       <Accordion
         value={open ? ['prices'] : []}
         onValueChange={(value) => onOpenChange?.(value.includes('prices'))}
-        className='border-y'
+        className='rounded-lg border'
       >
         <AccordionItem value='prices'>
-          <AccordionTrigger>
-            <span>
-              <span className='block'>Prices in other currencies</span>
+          <AccordionTrigger className='items-center gap-3 px-3 py-3'>
+            <Icons.coins aria-hidden className='text-muted-foreground size-4 shrink-0' />
+            <span className='min-w-0 flex-1'>
+              <span className='block'>Regional prices</span>
               <group.Subscribe selector={(state) => summarise(state.values.prices)}>
                 {(summary) => (
-                  <span className='text-muted-foreground block font-normal'>{summary}</span>
+                  <span className='text-muted-foreground block text-xs font-normal'>{summary}</span>
                 )}
               </group.Subscribe>
             </span>
           </AccordionTrigger>
-          {/* Room for the focus rings, which the panel would otherwise clip */}
-          <AccordionContent className='flex flex-col gap-4 px-1 pb-4'>
+          <AccordionContent className='px-3'>
             <p className='text-muted-foreground'>
-              Readers everywhere see the {currency} price for now. These are ready for when prices
-              follow a reader’s region, and for invoices in another currency.
+              Set a price for each supported currency. Leave a price blank to use the {currency}{' '}
+              price in the app.
             </p>
             <group.Subscribe selector={(state) => state.values.price}>
               {(price) => (
-                <ul className='flex flex-col gap-3'>
+                <ul className='mb-3 divide-y border-y'>
                   {group.state.values.prices.map((row, i) => (
                     <group.Field key={row.currency} name={`prices[${i}]`}>
                       {(field) => (
@@ -103,7 +106,7 @@ export const PlanPricesField = withFieldGroup({
               {rates
                 ? `Converted with rates from ${rates.source}, ${formatDay(rates.asOf)}.`
                 : isRatesError
-                  ? 'Couldn’t load the exchange rates, so nothing is converted. You can still type prices.'
+                  ? 'Exchange rates are unavailable. You can enter prices manually.'
                   : 'Loading exchange rates'}
             </p>
           </AccordionContent>
@@ -116,7 +119,7 @@ export const PlanPricesField = withFieldGroup({
 function summarise(rows: Rows) {
   const custom = rows.filter((row) => row.isCustom && row.price).length;
   const converted = rows.filter((row) => !row.isCustom && row.price).length;
-  if (!custom && !converted) return 'Enter a price to convert it';
+  if (!custom && !converted) return 'No regional prices set';
   return [converted && `${converted} converted`, custom && `${custom} set by hand`]
     .filter(Boolean)
     .join(', ');
@@ -137,18 +140,24 @@ function PriceRow({
   const isInvalid = errors.length > 0;
   const hintId = `${id}-hint`;
   return (
-    <li>
+    <li className='py-3'>
       <Field data-invalid={isInvalid} className='gap-1'>
-        <div className='grid grid-cols-[minmax(0,1fr)_7.5rem_2.25rem] items-center gap-2'>
-          <FieldLabel htmlFor={id} className='min-w-0'>
-            {currencyName(row.currency)} ({row.currency})
-          </FieldLabel>
+        <div className='grid grid-cols-[minmax(0,1fr)_5.75rem_2rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_2rem]'>
+          <div className='flex min-w-0 flex-col items-start gap-1'>
+            <FieldLabel htmlFor={id}>
+              {row.currency} <span className='sr-only'>{currencyName(row.currency)}</span>
+            </FieldLabel>
+            <Badge variant='outline'>
+              {row.price ? (row.isCustom ? 'Manual' : 'Converted') : 'No price'}
+            </Badge>
+          </div>
           <Input
             id={id}
             inputMode='decimal'
             autoComplete='off'
             className='text-right tabular-nums'
             value={row.price}
+            placeholder='—'
             aria-invalid={isInvalid}
             aria-describedby={isInvalid ? `${id}-error` : row.isCustom ? hintId : undefined}
             onChange={(e) => onChange({ ...row, price: e.target.value, isCustom: true })}
@@ -157,12 +166,12 @@ function PriceRow({
             <Button
               type='button'
               variant='ghost'
-              size='icon'
+              size='icon-sm'
               aria-label={`Use the converted price in ${row.currency}`}
               title='Use the converted price'
               onClick={() => onChange({ ...row, price: converted, isCustom: false })}
             >
-              <Icons.renew />
+              <Icons.renew data-icon='inline-start' />
             </Button>
           )}
         </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import type { Icon } from '@/components/icons';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import {
   Select,
@@ -21,9 +22,11 @@ export function SelectField({
   description,
   required,
   placeholder = 'Select',
-  options
+  options,
+  icon: Icon
 }: BaseFieldProps & {
   placeholder?: string;
+  icon?: Icon;
   options: { value: string; label: string; disabled?: boolean }[];
 }) {
   const field = useFieldContext<string>();
@@ -49,6 +52,7 @@ export function SelectField({
           aria-invalid={isInvalid}
           aria-describedby={isInvalid ? `${fieldId}-error` : undefined}
         >
+          {Icon && <Icon aria-hidden className='text-muted-foreground' />}
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

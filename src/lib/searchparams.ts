@@ -10,6 +10,8 @@ export const searchParamsCache = createSearchParamsCache({
   perPage: parseAsInteger.withDefault(DEFAULT_PAGE_SIZE),
   sort: getSortingStateParser().withDefault([]),
   name: parseAsString,
+  lifeStatus: parseAsString,
+  eraYear: parseAsString,
   status: parseAsString,
   role: parseAsString,
   category: parseAsString,
@@ -17,6 +19,7 @@ export const searchParamsCache = createSearchParamsCache({
   editor: parseAsString,
   plan: parseAsString,
   source: parseAsString,
+  delivery: parseAsString,
   biller: parseAsString,
   rating: parseAsString
 });

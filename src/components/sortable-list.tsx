@@ -33,6 +33,7 @@ export function SortableList<T extends { id: string }>({
   items,
   getName,
   onMove,
+  disabled = false,
   className,
   children
 }: {
@@ -40,6 +41,7 @@ export function SortableList<T extends { id: string }>({
   /** What screen readers call the item while it moves. */
   getName: (item: T) => string;
   onMove: (siblings: T[], item: T, to: number) => void;
+  disabled?: boolean;
   className?: string;
   children: (item: T, handle: DragHandle, position: RowMove) => ReactNode;
 }) {
@@ -57,7 +59,7 @@ export function SortableList<T extends { id: string }>({
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     const item = items.find((candidate) => candidate.id === active.id);
-    if (over && item) onMove(items, item, placeOf(over.id) - 1);
+    if (!disabled && over && item) onMove(items, item, placeOf(over.id) - 1);
   };
 
   return (
@@ -83,7 +85,7 @@ export function SortableList<T extends { id: string }>({
       <SortableContext items={items} strategy={verticalListSortingStrategy}>
         <ul className={className}>
           {items.map((item, index) => (
-            <SortableItem key={item.id} id={item.id}>
+            <SortableItem key={item.id} id={item.id} disabled={disabled}>
               {(handle) =>
                 children(item, handle, {
                   index,
@@ -101,17 +103,25 @@ export function SortableList<T extends { id: string }>({
 
 function SortableItem({
   id,
+  disabled,
   children
 }: {
   id: string;
+  disabled: boolean;
   children: (handle: DragHandle) => ReactNode;
 }) {
-  const { setNodeRef, transform, transition, isDragging, ...handle } = useSortable({ id });
+  const { setNodeRef, transform, transition, isDragging, ...handle } = useSortable({
+    id,
+    disabled
+  });
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(isDragging && 'bg-background ring-brand relative z-10 rounded-lg ring-2')}
+      className={cn(
+        'motion-reduce:transition-none!',
+        isDragging && 'bg-background ring-brand relative z-10 rounded-lg shadow-sm ring-2'
+      )}
     >
       {children(handle)}
     </li>

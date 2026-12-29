@@ -1,46 +1,64 @@
 'use client';
 
-import type { ColumnDef } from '@tanstack/react-table';
+import { bookPath } from '@/lib/catalog-paths';
+import type { ColumnDef, Row, Table } from '@tanstack/react-table';
 import Link from 'next/link';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import { RelativeTime } from '@/components/relative-time';
 import { StatusLabel } from '@/components/status-label';
+import { Subscribe } from '@tanstack/react-table';
+import type { ManagedOption } from '@/features/managed-options/api';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { Category } from '@/features/categories/api/types';
 import { toCategoryOptions } from '@/features/categories/utils/category-options';
 import { joinNames, type NamedRef } from '@/lib/api-types';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import type { Book } from '../api/types';
-import {
-  BOOK_STATUS,
-  BOOK_STATUS_OPTIONS,
-  getLanguageLabel,
-  LANGUAGE_OPTIONS
-} from '../constants/options';
+import { BOOK_STATUS, BOOK_STATUS_OPTIONS, getLanguageLabel } from '../constants/options';
 import { BookCover } from './book-cover';
 import { ReadinessSummary } from './book-readiness';
+import { BookRowActions } from './book-row-actions';
 
 type BookColumn = ColumnDef<DataTableFeatures, Book>;
 
 const none = (text: string) => <span className='text-muted-foreground'>{text}</span>;
 
+export function SelectBookPage({ table }: { table: Table<DataTableFeatures, Book> }) {
+  return (
+    <Subscribe source={table.atoms.rowSelection}>
+      {() => (
+        <Checkbox
+          checked={table.getIsAllPageRowsSelected()}
+          indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
+          onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked)}
+          aria-label='Select every book on this page'
+        />
+      )}
+    </Subscribe>
+  );
+}
+
+export function SelectBook({ row }: { row: Row<DataTableFeatures, Book> }) {
+  return (
+    <Subscribe
+      source={row.table.atoms.rowSelection}
+      selector={(selection) => selection[row.id] === true}
+    >
+      {(selected) => (
+        <Checkbox
+          checked={selected}
+          onCheckedChange={(checked) => row.toggleSelected(checked)}
+          aria-label={`Select ${row.original.title}`}
+        />
+      )}
+    </Subscribe>
+  );
+}
+
 const selectColumn: BookColumn = {
   id: 'select',
-  header: ({ table }) => (
-    <Checkbox
-      checked={table.getIsAllPageRowsSelected()}
-      indeterminate={table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
-      onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked)}
-      aria-label='Select every book on this page'
-    />
-  ),
-  cell: ({ row }) => (
-    <Checkbox
-      checked={row.getIsSelected()}
-      onCheckedChange={(checked) => row.toggleSelected(checked)}
-      aria-label={`Select ${row.original.title}`}
-    />
-  ),
+  header: ({ table }) => <SelectBookPage table={table} />,
+  cell: ({ row }) => <SelectBook row={row} />,
   size: 40,
   enableSorting: false,
   enableHiding: false
@@ -49,11 +67,13 @@ const selectColumn: BookColumn = {
 export function createColumns({
   categories,
   editors,
-  canSelect
+  canSelect,
+  languages
 }: {
   categories: Category[];
   editors: NamedRef[];
   canSelect: boolean;
+  languages: ManagedOption[];
 }): BookColumn[] {
   const everyCategoryId = categories.map((category) => category.id);
 
@@ -65,7 +85,7 @@ export function createColumns({
       header: ({ column }) => <DataTableColumnHeader column={column} label='Book' />,
       cell: ({ row: { original: book } }) => (
         <Link
-          href={`/dashboard/books/${book.id}`}
+          href={bookPath(book)}
           className='group/book focus-visible:ring-ring flex items-center gap-3 rounded-sm py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-inset'
         >
           <BookCover
@@ -160,9 +180,15 @@ export function createColumns({
       id: 'language',
       accessorKey: 'language',
       header: ({ column }) => <DataTableColumnHeader column={column} label='Language' />,
-      cell: ({ row }) => getLanguageLabel(row.original.language),
+      cell: ({ row }) =>
+        languages.find((item) => item.key === row.original.language)?.name ??
+        getLanguageLabel(row.original.language),
       size: 110,
-      meta: { label: 'Language', variant: 'multiSelect', options: LANGUAGE_OPTIONS },
+      meta: {
+        label: 'Language',
+        variant: 'multiSelect',
+        options: languages.map((option) => ({ value: option.key, label: option.name }))
+      },
       enableColumnFilter: true,
       enableSorting: false
     },
@@ -173,6 +199,20 @@ export function createColumns({
       cell: ({ row }) => <RelativeTime value={row.original.updatedAt} />,
       size: 108,
       meta: { label: 'Updated' }
+    },
+    {
+      id: 'actions',
+      header: () => <span className='sr-only'>Actions</span>,
+      cell: ({ row }) => (
+        <BookRowActions
+          book={row.original}
+          canManage={canSelect}
+          onStatusChange={() => row.toggleSelected(false)}
+        />
+      ),
+      size: 52,
+      enableHiding: false,
+      enableSorting: false
     }
   ];
 }

@@ -70,7 +70,8 @@ export const invoiceColumns: ColumnDef<DataTableFeatures, Invoice>[] = [
     id: 'source',
     accessorKey: 'source',
     header: ({ column }) => <DataTableColumnHeader column={column} label='Made by' />,
-    cell: ({ row }) => SOURCE_LABELS[row.original.source],
+    cell: ({ row }) =>
+      SOURCE_LABELS[row.original.requestedByReader ? 'READER_REQUEST' : row.original.source],
     size: 180,
     meta: { label: 'Made by', variant: 'multiSelect', options: SOURCE_OPTIONS },
     enableColumnFilter: true,

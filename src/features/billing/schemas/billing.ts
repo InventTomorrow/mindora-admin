@@ -1,11 +1,12 @@
 import * as z from 'zod';
 import { toCalendarDate, today } from '@/lib/calendar-date';
 import { notifyChoiceSchema, type Channel } from '@/lib/channels';
-import { CURRENCIES, parseMoney } from '@/lib/money';
+import { CURRENCIES, parseMoney, type Currency } from '@/lib/money';
 import {
   MANUAL_PAYMENT_METHODS,
   PLAN_INTERVALS,
   PLAN_STATUSES,
+  PLAN_VISIBILITIES,
   type RegionalPrice,
   type UserRef
 } from '../api/types';
@@ -42,14 +43,12 @@ export const MAX_FEATURE_LENGTH = 80;
 
 const planFields = {
   name: z.string().trim().min(2, 'Enter a name').max(60, 'Use 60 characters or fewer'),
-  features: z
-    .array(
-      z.string().trim().max(MAX_FEATURE_LENGTH, `Use ${MAX_FEATURE_LENGTH} characters or fewer`)
-    )
-    .max(MAX_FEATURES, `Use ${MAX_FEATURES} lines or fewer`)
-    // An empty row is one someone added and didn't need
-    .transform((lines) => lines.filter(Boolean)),
-  interval: z.enum(PLAN_INTERVALS)
+  featureIds: z
+    .array(z.string().min(1))
+    .max(MAX_FEATURES, `Choose up to ${MAX_FEATURES} features`)
+    .refine((ids) => new Set(ids).size === ids.length, 'Choose each feature once'),
+  interval: z.enum(PLAN_INTERVALS),
+  visibility: z.enum(PLAN_VISIBILITIES).default('PUBLIC')
 };
 const currency = z.enum(CURRENCIES, 'Choose a currency');
 
@@ -90,17 +89,28 @@ const quantity = z
   .min(1, 'Use at least 1')
   .max(999, 'Use 999 or fewer');
 const lineFields = { description: optionalText(200), quantity };
-const invoiceFields = { currency, note: optionalText(500), notify: notifyChoiceSchema };
+const invoiceFields = { currency, note: optionalText(500) };
+const paymentFields = { method: z.enum(MANUAL_PAYMENT_METHODS), reference: optionalText(100) };
+export const paymentFormSchema = z.object({
+  ...paymentFields,
+  paidOn: pickedDate.refine((day) => day <= today(), 'A payment can’t be in the future')
+});
+export const paymentInputSchema = z.object({ ...paymentFields, paidOn: calendarDate });
 
 const NOTHING_TO_CHARGE = 'Choose a plan or add an item';
 const hasCharges = ({ plan, lines }: { plan: unknown; lines: unknown[] }) =>
   plan !== null || lines.length > 0;
 
 /** Who an invoice is for, and how they like to hear about it. */
-export type InvoiceUser = UserRef & { billingChannels: Channel[] };
+export type InvoiceUser = UserRef & {
+  billingChannels: Channel[];
+  preferredCurrency?: Currency | null;
+};
 
 export const invoiceFormSchema = z.object({
   ...invoiceFields,
+  markPaid: z.boolean(),
+  paymentMethod: z.enum(MANUAL_PAYMENT_METHODS),
   user: z.custom<InvoiceUser | null>().refine((user) => user != null, 'Choose a user'),
   charges: z
     .object({
@@ -115,6 +125,8 @@ export const invoiceFormSchema = z.object({
 const invoiceInputFields = z.object({
   ...invoiceFields,
   userId: z.string().min(1, 'Choose a user'),
+  notify: notifyChoiceSchema.optional(),
+  payment: paymentInputSchema.partial({ paidOn: true }).nullish(),
   /** The server takes the name and the interval from the plan itself. */
   plan: z
     .object({ id: z.string().min(1), quantity, unitPrice: cents, startsOn: calendarDate })
@@ -127,7 +139,7 @@ export const invoiceInputSchema = invoiceInputFields.refine(hasCharges, needsCha
 
 /** Who it's for can't change, and telling them is a step of its own. */
 export const invoiceUpdateSchema = invoiceInputFields
-  .omit({ userId: true, notify: true })
+  .omit({ userId: true, notify: true, payment: true })
   .refine(hasCharges, needsCharges);
 export type InvoiceUpdateInput = z.output<typeof invoiceUpdateSchema>;
 
@@ -137,28 +149,23 @@ export const invoiceEditFormSchema = invoiceFormSchema.extend({ dueOn: pickedDat
 export type InvoiceFormValues = z.input<typeof invoiceFormSchema>;
 export type InvoiceInput = z.output<typeof invoiceInputSchema>;
 
+const withUnitPrice = <T extends { price: number }>({ price: unitPrice, ...line }: T) => ({
+  ...line,
+  unitPrice
+});
+
 /** What the form holds, as the API takes it. */
 export function toInvoiceInput(values: InvoiceFormValues): InvoiceInput {
   // The form has checked its own rules by now; this only converts
-  const { user, charges, ...rest } = invoiceEditFormSchema.parse(values);
-  const withUnitPrice = <T extends { price: number }>({ price: unitPrice, ...line }: T) => ({
-    ...line,
-    unitPrice
-  });
+  const { user, charges, markPaid, paymentMethod, ...rest } = invoiceEditFormSchema.parse(values);
   return {
     ...rest,
     userId: user?.id ?? '',
+    payment: markPaid ? { method: paymentMethod, reference: null } : null,
     plan: charges.plan && withUnitPrice(charges.plan),
     lines: charges.lines.map(withUnitPrice)
   };
 }
-
-const paymentFields = { method: z.enum(MANUAL_PAYMENT_METHODS), reference: optionalText(100) };
-export const paymentFormSchema = z.object({
-  ...paymentFields,
-  paidOn: pickedDate.refine((day) => day <= today(), 'A payment can’t be in the future')
-});
-export const paymentInputSchema = z.object({ ...paymentFields, paidOn: calendarDate });
 
 export type PaymentFormValues = z.input<typeof paymentFormSchema>;
 export type PaymentInput = z.output<typeof paymentInputSchema>;
@@ -179,11 +186,5 @@ export const subscriptionInputSchema = z.object({
   planId: z.string().min(1, 'Choose a plan'),
   currency
 });
-export const subscriptionFormSchema = subscriptionInputSchema.omit({ userId: true }).extend({
-  user: z.custom<InvoiceUser | null>().refine((user) => user != null, 'Choose a user')
-});
-export type SubscriptionInput = z.output<typeof subscriptionInputSchema>;
-export type SubscriptionFormValues = z.input<typeof subscriptionFormSchema>;
-
-export const subscriptionUpdateSchema = z.object({ status: z.enum(['ACTIVE', 'ENDING']) });
+export const subscriptionUpdateSchema = z.object({ status: z.enum(['ACTIVE', 'ENDING', 'ENDED']) });
 export type SubscriptionUpdateInput = z.output<typeof subscriptionUpdateSchema>;

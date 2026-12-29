@@ -11,6 +11,7 @@ import { contentRoutes } from './handlers/content';
 import { dashboardRoutes } from './handlers/dashboard';
 import { importRoutes } from './handlers/imports';
 import { imageRoutes } from './handlers/images';
+import { optionRoutes } from './handlers/options';
 import { notificationRoutes } from './handlers/notifications';
 import { reviewRoutes } from './handlers/reviews';
 import { settingsRoutes } from './handlers/settings';
@@ -31,6 +32,7 @@ const routes: MockRoute[] = [
   ...categoryRoutes,
   ...authorRoutes,
   ...bookRoutes,
+  ...optionRoutes,
   ...contentRoutes,
   ...importRoutes,
   ...imageRoutes,
@@ -67,6 +69,13 @@ function authenticate(token: string | undefined) {
   return user;
 }
 
+function pathnameWritesImport(method: string, path: string) {
+  return (
+    (method === 'POST' || method === 'PUT') &&
+    (path === '/admin/imports' || path.startsWith('/admin/imports/'))
+  );
+}
+
 export type MockRequest = { method: string; path: string; body?: unknown; token?: string };
 
 export async function handleMockRequest({ method, path, body, token }: MockRequest) {
@@ -83,6 +92,16 @@ export async function handleMockRequest({ method, path, body, token }: MockReque
         if (route.permission && !can(ctx.user.role, route.permission)) {
           throw new MockHttpError(403, 'PERMISSION_DENIED', 'Your role can’t do this');
         }
+      }
+      if (
+        process.env.NEXT_PUBLIC_BOOK_UPLOADS_ENABLED !== 'true' &&
+        pathnameWritesImport(method, url.pathname)
+      ) {
+        throw new MockHttpError(
+          403,
+          'BOOK_UPLOADS_PAUSED',
+          'Book file uploads are paused. Add the book manually.'
+        );
       }
       // Stand in for the server's daily billing job and its upload queue
       runBilling();

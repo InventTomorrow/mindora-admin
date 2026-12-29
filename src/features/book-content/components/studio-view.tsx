@@ -1,5 +1,7 @@
 'use client';
 
+import { bookPath } from '@/lib/catalog-paths';
+
 import { hashKey, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -57,7 +59,7 @@ function findSaveProblem(draft: ExperienceDraft) {
 export function StudioView({ bookId, startAt }: { bookId: string; startAt?: string }) {
   const { book, canEdit, lockedReason } = useContentAccess(bookId, 'visuals.design');
   const { data: section } = useSuspenseQuery(contentQueries.section(bookId, 'visual-summary'));
-  const back = `/dashboard/books/${bookId}/visual-summary`;
+  const back = bookPath(book) + '/chapters-summary';
   useBreadcrumbTitle(book.title);
 
   if (!canEdit) {

@@ -64,6 +64,7 @@ export function SuspendButton({ user }: { user: UserDetail }) {
           <FieldLabel htmlFor='suspend-reason'>Reason</FieldLabel>
           <Textarea
             id='suspend-reason'
+            placeholder='What prompted the suspension?'
             value={reason}
             maxLength={500}
             rows={3}

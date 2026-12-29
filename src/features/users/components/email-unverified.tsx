@@ -28,7 +28,13 @@ export function EmailUnverified({ user }: { user: User }) {
   });
   const send = useMutation({
     ...userMutations.sendVerification(),
-    onSuccess: () => toast.success(`Link sent to ${user.email}`),
+    onSuccess: (result: { delivery: 'QUEUED' } | undefined) => {
+      toast.success(
+        result?.delivery === 'QUEUED'
+          ? `Verification email queued for ${user.email}`
+          : `Link sent to ${user.email}`
+      );
+    },
     onError: (error) => toast.error(getErrorMessage(error, 'Couldn’t send the link. Try again.'))
   });
 

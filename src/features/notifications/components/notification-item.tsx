@@ -23,9 +23,15 @@ export function NotificationItem({
 }) {
   const markRead = useMarkRead();
   const remove = useRemoveNotification();
-  const Icon = Icons[TOPICS[topic].icon];
+  const { icon, category } = TOPICS[topic];
+  const Icon = Icons[icon];
   return (
-    <li className='hover:bg-muted relative flex items-start'>
+    <li
+      className={cn(
+        'flex items-start gap-1',
+        isRead ? 'hover:bg-muted/50' : 'bg-muted/50 hover:bg-muted'
+      )}
+    >
       <Link
         href={href}
         onClick={() => {
@@ -34,14 +40,24 @@ export function NotificationItem({
         }}
         className='focus-visible:ring-ring flex min-w-0 flex-1 items-start gap-3 p-4 outline-none focus-visible:ring-2 focus-visible:ring-inset'
       >
-        <Icon aria-hidden='true' className='text-muted-foreground mt-0.5 size-5 shrink-0' />
-        <span className='min-w-0 flex-1'>
-          <span className={cn('block text-pretty', !isRead && 'font-semibold')}>
-            {!isRead && <span className='sr-only'>Unread: </span>}
+        <span className='bg-info/10 text-info flex size-9 shrink-0 items-center justify-center rounded-lg'>
+          <Icon aria-hidden='true' className='size-4' />
+        </span>
+        <span className='flex min-w-0 flex-1 flex-col gap-1'>
+          <span className='text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs'>
+            {!isRead && <span aria-hidden='true' className='bg-info size-1.5 rounded-full' />}
+            {!isRead && <span className='sr-only'>Unread</span>}
+            <span>{category}</span>
+            <RelativeTime value={createdAt} />
+          </span>
+          <span className={cn('text-sm leading-snug wrap-anywhere', !isRead && 'font-semibold')}>
             {title}
           </span>
-          <span className='text-muted-foreground block text-sm text-pretty'>{body}</span>
-          <RelativeTime value={createdAt} className='text-muted-foreground text-sm' />
+          {body && (
+            <span className='text-muted-foreground text-sm leading-relaxed wrap-anywhere'>
+              {body}
+            </span>
+          )}
         </span>
       </Link>
       {!isRead && (
@@ -58,7 +74,7 @@ export function NotificationItem({
               />
             }
           >
-            <span aria-hidden='true' className='bg-primary size-2 rounded-full' />
+            <Icons.check aria-hidden='true' />
           </TooltipTrigger>
           <TooltipContent>Mark as read</TooltipContent>
         </Tooltip>

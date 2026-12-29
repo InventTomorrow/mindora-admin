@@ -2,11 +2,12 @@
 
 import type * as React from 'react';
 
-import { type Column, type RowData, Subscribe } from '@tanstack/react-table';
+import type { Column, RowData } from '@tanstack/react-table';
 
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import type { FilterOption } from '@/lib/data-table-types';
 
+import { DataTableFilterControl, type FilterControl } from './data-table-filter-control';
 import { Button } from '@/components/ui/button';
 import { useDirection } from '@/components/ui/direction';
 import {
@@ -32,39 +33,37 @@ interface DataTableFacetedFilterProps<TData extends RowData, TValue> {
   title?: string;
   options: FilterOption[];
   multiple?: boolean;
+  control?: FilterControl;
 }
 
 export function DataTableFacetedFilter<TData extends RowData, TValue>({
   column,
+  control,
+  title = column?.columnDef.meta?.label ?? column?.id,
   ...props
 }: DataTableFacetedFilterProps<TData, TValue>) {
-  if (!column) {
-    return <DataTableFacetedFilterContent column={column} {...props} />;
-  }
-
   return (
-    <Subscribe source={column.table.atoms.columnFilters} selector={() => column.getFilterValue()}>
-      {(filterValue) => (
-        <DataTableFacetedFilterContent column={column} columnFilterValue={filterValue} {...props} />
+    <DataTableFilterControl column={column} control={control}>
+      {(filterControl) => (
+        <DataTableFacetedFilterContent title={title} control={filterControl} {...props} />
       )}
-    </Subscribe>
+    </DataTableFilterControl>
   );
 }
 
-interface DataTableFacetedFilterContentProps<
-  TData extends RowData,
-  TValue
-> extends DataTableFacetedFilterProps<TData, TValue> {
-  columnFilterValue?: unknown;
+interface DataTableFacetedFilterContentProps {
+  title?: string;
+  options: FilterOption[];
+  multiple?: boolean;
+  control: FilterControl;
 }
 
-function DataTableFacetedFilterContent<TData extends RowData, TValue>({
-  column,
-  title = column?.columnDef.meta?.label ?? column?.id,
+function DataTableFacetedFilterContent({
+  title,
   options,
   multiple = false,
-  columnFilterValue
-}: DataTableFacetedFilterContentProps<TData, TValue>) {
+  control: { value: columnFilterValue, onValueChange: setFilterValue }
+}: DataTableFacetedFilterContentProps) {
   const dir = useDirection();
   const selectedValues = Array.isArray(columnFilterValue)
     ? columnFilterValue.filter((value): value is string => typeof value === 'string')
@@ -73,12 +72,12 @@ function DataTableFacetedFilterContent<TData extends RowData, TValue>({
 
   function onValueChange(value: string | string[] | undefined) {
     const values = Array.isArray(value) ? value : value ? [value] : [];
-    column?.setFilterValue(values.length > 0 ? values : undefined);
+    setFilterValue(values.length > 0 ? values : undefined);
   }
 
   function onReset(event?: React.MouseEvent) {
     event?.stopPropagation();
-    column?.setFilterValue(undefined);
+    setFilterValue(undefined);
   }
 
   return (

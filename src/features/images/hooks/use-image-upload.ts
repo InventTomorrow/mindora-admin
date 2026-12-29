@@ -57,6 +57,7 @@ export function useImageUpload({ onChange, onBusyChange, disabled }: ImageUpload
     progress,
     busy,
     error,
+    clearError: () => setError(''),
     pick: () => input.current?.click(),
     cancel: () => active.current?.abort(),
     remove: () => {

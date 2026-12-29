@@ -13,8 +13,7 @@ import {
   type MockRoute
 } from '../http';
 
-const subscriptionOf = (userId: string) =>
-  getDb().subscriptions.find((s) => s.userId === userId && s.status !== 'ENDED');
+const subscriptionOf = (userId: string) => getDb().subscriptions.find((s) => s.userId === userId);
 
 const invoicesOf = (userId: string) => getDb().invoices.filter((i) => i.userId === userId);
 
@@ -37,7 +36,7 @@ function toUser({ suspension, ...user }: UserRecord): User {
   }
   return {
     ...user,
-    plan: subscriptionOf(user.id) ? 'PREMIUM' : 'FREE',
+    plan: ['ACTIVE', 'ENDING'].includes(subscriptionOf(user.id)?.status ?? '') ? 'PREMIUM' : 'FREE',
     status: statusOf({ suspension, ...user }),
     owes: [...owes].map(([currency, total]) => ({ currency, total })),
     hasOverdue: unpaid.some(isOverdue)
@@ -84,6 +83,21 @@ export const userRoutes: MockRoute[] = [
         joinedAt: (user: User) => user.joinedAt
       };
       return paginate(sortBy(matches, query, fields, 'joinedAt.desc'), query);
+    }
+  },
+  {
+    method: 'POST',
+    path: '/admin/users/:id/password-link',
+    permission,
+    handle: ({ params, body }) => {
+      const user = findUser(params.id);
+      if (user.suspension) throw notFound('user');
+      const sendEmail = (body as { sendEmail: boolean }).sendEmail;
+      return {
+        url: `http://localhost:8081/reset-password?token=${newId('password')}`,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        delivery: sendEmail ? 'SENT' : 'NOT_SENT'
+      };
     }
   },
   {

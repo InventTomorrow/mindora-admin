@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Icons } from '@/components/icons';
 import type { DragHandle, RowMove } from '@/components/sortable-list';
 import { StatusLabel } from '@/components/status-label';
 import { Button } from '@/components/ui/button';
+import { CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +26,7 @@ export function CategoryRow({
   canManage,
   dragHandle: { setActivatorNodeRef, attributes, listeners },
   position,
+  reordering,
   onEdit,
   onAddChild
 }: {
@@ -33,6 +35,7 @@ export function CategoryRow({
   canManage: boolean;
   dragHandle: DragHandle;
   position: RowMove;
+  reordering: boolean;
   onEdit: (id: string) => void;
   onAddChild: (parentId: string) => void;
 }) {
@@ -41,14 +44,14 @@ export function CategoryRow({
   const isTopLevel = category.parentId === null;
   const Icon = Icons[getCategoryIcon(category.icon)];
   const { name, bookCount } = category;
-  const isFirst = position.index === 0;
-  const isLast = position.index === position.count - 1;
+  const isFirst = reordering || position.index === 0;
+  const isLast = reordering || position.index === position.count - 1;
 
   return (
     <div
       className={cn(
         'flex flex-wrap items-center gap-x-3 gap-y-1 px-3',
-        isTopLevel ? 'py-3' : 'py-1.5 pl-7 sm:pl-11'
+        isTopLevel ? 'py-3' : 'py-1.5 pl-3 sm:pl-4'
       )}
     >
       {canManage && (
@@ -60,12 +63,13 @@ export function CategoryRow({
           {...attributes}
           {...listeners}
           aria-label={`Reorder ${name}`}
+          disabled={reordering || position.count < 2}
         >
           <Icons.gripVertical />
         </Button>
       )}
-      {isTopLevel && <Icon aria-hidden='true' className='size-5 shrink-0' />}
-      <div className='min-w-32 flex-1'>
+      {(isTopLevel || category.icon) && <Icon aria-hidden='true' className='size-5 shrink-0' />}
+      <div className='min-w-0 flex-[1_1_8rem] wrap-anywhere'>
         {canManage ? (
           <button
             type='button'
@@ -100,6 +104,18 @@ export function CategoryRow({
           )}
         </span>
       </div>
+
+      {childCount > 0 && (
+        <CollapsibleTrigger
+          render={<Button variant='ghost' size='sm' className='group text-muted-foreground' />}
+          aria-label={`Subcategories of ${name}`}
+        >
+          <span>
+            {childCount} {childCount === 1 ? 'subcategory' : 'subcategories'}
+          </span>
+          <Icons.chevronDown className='transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none' />
+        </CollapsibleTrigger>
+      )}
 
       {canManage && (
         <div className='flex items-center'>
@@ -179,12 +195,20 @@ export function CategoryRow({
         </div>
       )}
       {retire && (
-        <RetireCategoryDialog
-          category={category}
-          childCount={childCount}
-          action={retire}
-          onClose={() => setRetire(null)}
-        />
+        <Suspense
+          fallback={
+            <p role='status' className='sr-only'>
+              Loading category options…
+            </p>
+          }
+        >
+          <RetireCategoryDialog
+            category={category}
+            childCount={childCount}
+            action={retire}
+            onClose={() => setRetire(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

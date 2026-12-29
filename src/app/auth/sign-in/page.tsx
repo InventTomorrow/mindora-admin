@@ -1,4 +1,5 @@
-import { getCurrentUser } from '@/features/auth/api/data';
+import { getUserForShell } from '@/features/auth/api/data';
+import { AdminUnavailable } from '@/features/auth/components/admin-unavailable';
 import { MockSignIn } from '@/features/auth/components/mock-sign-in';
 import { SignInForm } from '@/features/auth/components/sign-in-form';
 import { toNextPath } from '@/features/auth/utils/next-path';
@@ -10,7 +11,9 @@ export const metadata: Metadata = { title: 'Sign in' };
 
 export default async function SignInPage({ searchParams }: PageProps<'/auth/sign-in'>) {
   const nextPath = toNextPath((await searchParams).next);
-  if (await getCurrentUser()) redirect(nextPath);
+  const { user, unavailable } = await getUserForShell();
+  if (unavailable) return <AdminUnavailable />;
+  if (user) redirect(nextPath);
 
   const isMock = getApiMode() === 'mock';
   return (

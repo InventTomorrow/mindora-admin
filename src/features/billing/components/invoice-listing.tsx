@@ -11,7 +11,8 @@ export function InvoiceListing() {
   const filters = {
     ...getListFilters(),
     status: searchParamsCache.get('status') ?? undefined,
-    source: searchParamsCache.get('source') ?? undefined
+    source: searchParamsCache.get('source') ?? undefined,
+    delivery: searchParamsCache.get('delivery') ?? undefined
   };
   const queryClient = getQueryClient();
   void queryClient

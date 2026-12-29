@@ -5,10 +5,11 @@ import {
   deleteCategory,
   deleteTag,
   getCategories,
+  getCategoryPage,
+  getTagPage,
   getTags,
   reassignCategory,
   renameTag,
-  reorderCategories,
   updateCategory
 } from './service';
 
@@ -18,18 +19,27 @@ export const categoryQueries = {
     queryOptions({
       queryKey: [...categoryQueries.all(), 'list'] as const,
       queryFn: getCategories
+    }),
+  page: (page: number) =>
+    queryOptions({
+      queryKey: [...categoryQueries.all(), 'page', page] as const,
+      queryFn: ({ signal }) => getCategoryPage(page, signal)
     })
 };
 
 export const tagQueries = {
   all: () => ['tags'] as const,
-  list: () => queryOptions({ queryKey: [...tagQueries.all(), 'list'] as const, queryFn: getTags })
+  list: () => queryOptions({ queryKey: [...tagQueries.all(), 'list'] as const, queryFn: getTags }),
+  page: (page: number, search: string) =>
+    queryOptions({
+      queryKey: [...tagQueries.all(), 'page', page, search] as const,
+      queryFn: ({ signal }) => getTagPage(page, search, signal)
+    })
 };
 
 export const categoryMutations = {
   create: () => mutationOptions({ mutationFn: createCategory }),
   update: () => mutationOptions({ mutationFn: updateCategory }),
-  reorder: () => mutationOptions({ mutationFn: reorderCategories }),
   reassign: () => mutationOptions({ mutationFn: reassignCategory }),
   remove: () => mutationOptions({ mutationFn: deleteCategory })
 };

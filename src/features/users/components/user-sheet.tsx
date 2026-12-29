@@ -21,6 +21,7 @@ import {
 import { focusFirstError } from '@/lib/focus-first-error';
 import { useAppForm } from '@/lib/form';
 import { userQueries } from '../api/queries';
+import { useStaffVerification } from '@/features/auth/components/use-staff-verification';
 import { createUser, updateUser } from '../api/service';
 import type { User } from '../api/types';
 import { userInputSchema, type UserFormValues } from '../schemas/user';
@@ -60,27 +61,38 @@ export function EditUser({
 function UserForm({ user, onDone }: { user?: User; onDone: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { verify, confirmation } = useStaffVerification();
   const mutation = useMutation({
     mutationFn: (values: UserFormValues) => {
       const { emailVerified, ...fields } = userInputSchema.parse(values);
       return user
         ? updateUser({ ...fields, id: user.id })
-        : createUser({ ...fields, emailVerified });
+        : verify(() => createUser({ ...fields, emailVerified }));
     },
     onSuccess: (saved) => {
       queryClient.setQueryData(userQueries.detail(saved.id).queryKey, saved);
       if (saved.emailSent === false) {
         toast.warning(
-          'Account saved. Email delivery failed. Send a new link from the user’s page.'
+          user
+            ? 'Account saved. Email delivery failed.'
+            : 'Account created. Generate or resend a password link from Password setup.'
         );
         if (!user) router.push(`/dashboard/users/${saved.id}`);
       } else if (!user) {
-        toast.success(`${saved.name} added. We emailed them a link to choose a password.`);
+        toast.success(
+          saved.emailQueued
+            ? `${saved.name} added. Password email queued for delivery.`
+            : `${saved.name} added. We emailed them a link to choose a password.`
+        );
         router.push(`/dashboard/users/${saved.id}`);
       } else if (saved.email === user.email) {
         toast.success('Changes saved');
       } else {
-        toast.success(`Changes saved. We emailed ${saved.email} a link to verify it.`);
+        toast.success(
+          saved.emailQueued
+            ? `Changes saved. Verification email queued for ${saved.email}.`
+            : `Changes saved. We emailed ${saved.email} a link to verify it.`
+        );
       }
       onDone();
     },
@@ -122,7 +134,14 @@ function UserForm({ user, onDone }: { user?: User; onDone: () => void }) {
         />
         <form.AppField
           name='name'
-          children={(field) => <field.TextField label='Name' required autoComplete='off' />}
+          children={(field) => (
+            <field.TextField
+              label='Name'
+              placeholder='e.g. Alex Morgan'
+              required
+              autoComplete='off'
+            />
+          )}
         />
         <form.AppField
           name='email'
@@ -130,6 +149,8 @@ function UserForm({ user, onDone }: { user?: User; onDone: () => void }) {
             <field.TextField
               label='Email'
               type='email'
+              placeholder='reader@example.com'
+              icon={Icons.mail}
               required
               autoComplete='off'
               description={
@@ -160,6 +181,7 @@ function UserForm({ user, onDone }: { user?: User; onDone: () => void }) {
           </form.SubmitButton>
         </form.AppForm>
       </SheetFooter>
+      {confirmation}
     </form>
   );
 }

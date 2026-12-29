@@ -8,15 +8,16 @@ import { focusFirstError } from '@/lib/focus-first-error';
 import { useAppForm } from '@/lib/form';
 import { useContentAccess } from '../hooks/use-content-access';
 import { useItemForm } from '../hooks/use-item-form';
-import { newItemId, putItem, useSectionItems } from '../hooks/use-section';
+import { newItemId, putItem, saveListDraft, useSectionItems } from '../hooks/use-section';
 import { MAX_ANSWERS, MAX_ITEMS, quizQuestionSchema, type QuizQuestion } from '../schemas/content';
 import { ContentList } from './content-list';
 import { ItemForm, ItemSheet, type Editing } from './item-sheet';
+import { BookListSave } from './book-tab-save';
 import { SectionHeader } from './section-header';
 
 export function QuizView({ bookId }: { bookId: string }) {
   const { book, canEdit, lockedReason } = useContentAccess(bookId);
-  const { section, items, isSaving, saveItems } = useSectionItems(bookId, 'quiz');
+  const { section, items, isSaving, dirty, stage, discard, save } = useSectionItems(bookId, 'quiz');
   const [editing, setEditing] = useState<Editing<QuizQuestion>>(null);
   const addButton = canEdit && items.length < MAX_ITEMS.quiz && (
     <Button onClick={() => setEditing('new')}>
@@ -49,14 +50,22 @@ export function QuizView({ bookId }: { bookId: string }) {
           canEdit={canEdit}
           isSaving={isSaving}
           onEdit={setEditing}
-          onChange={saveItems}
+          onChange={stage}
           renderItem={(item) => <Question item={item} />}
+        />
+      )}
+      {canEdit && (
+        <BookListSave
+          dirty={dirty}
+          saving={isSaving}
+          onDiscard={discard}
+          onSave={() => saveListDraft(save)}
         />
       )}
       <ItemSheet open={editing !== null} onClose={() => setEditing(null)}>
         <QuestionForm
           item={editing === 'new' || editing === null ? undefined : editing}
-          onSave={(item) => saveItems(putItem(items, item))}
+          onSave={(item) => save(putItem(items, item))}
           onDone={() => setEditing(null)}
         />
       </ItemSheet>
@@ -133,7 +142,13 @@ function QuestionForm({
       <form.AppField
         name='question'
         children={(field) => (
-          <field.TextareaField label='Question' required rows={3} maxLength={2000} />
+          <field.TextareaField
+            label='Question'
+            placeholder='e.g. What triggers a habit loop?'
+            required
+            rows={3}
+            maxLength={2000}
+          />
         )}
       />
       <form.AppField
@@ -153,6 +168,7 @@ function QuestionForm({
         children={(field) => (
           <field.TextareaField
             label='Why it’s correct'
+            placeholder='Explain why the correct answer fits the question.'
             required
             rows={4}
             maxLength={5000}

@@ -9,6 +9,8 @@ export type PlanInterval = (typeof PLAN_INTERVALS)[number];
 export const PLAN_STATUSES = ['ACTIVE', 'ARCHIVED'] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
 
+export const PLAN_VISIBILITIES = ['PUBLIC', 'PRIVATE'] as const;
+
 export type RegionalPrice = {
   currency: Currency;
   price: number;
@@ -29,13 +31,15 @@ export type Plan = {
   name: string;
   /** What's included, one short line each, in the order readers see them. */
   features: string[];
-  /** The main price, in cents. Readers everywhere see this one for now. */
+  featureIds: string[];
+  /** The main price, in cents, used when there is no regional price. */
   price: number;
   currency: Currency;
   /** The same plan in other currencies. One that isn't listed isn't offered in that currency. */
   prices: RegionalPrice[];
   interval: PlanInterval;
   status: PlanStatus;
+  visibility: (typeof PLAN_VISIBILITIES)[number];
   subscriberCount: number;
 };
 
@@ -54,7 +58,7 @@ export type UserRef = {
 export const BILLERS = ['DIRECT', 'STORE'] as const;
 export type Biller = (typeof BILLERS)[number];
 
-export const SUBSCRIPTION_STATUSES = ['ACTIVE', 'ENDING', 'ENDED'] as const;
+export const SUBSCRIPTION_STATUSES = ['ACTIVE', 'SCHEDULED', 'ENDING', 'ENDED'] as const;
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 
 export type Subscription = {
@@ -62,6 +66,7 @@ export type Subscription = {
   user: UserRef;
   plan: NamedRef;
   biller: Biller;
+  invoiceManaged?: boolean;
   /** ENDING: cancelled, and runs until the period is over. */
   status: SubscriptionStatus;
   /** What this reader pays. Fixed when they subscribed; later plan prices don't change it. */
@@ -83,9 +88,10 @@ export const MANUAL_PAYMENT_METHODS = ['BANK_TRANSFER', 'CASH', 'CARD', 'OTHER']
 export type PaymentMethod = 'ONLINE' | (typeof MANUAL_PAYMENT_METHODS)[number];
 
 export type Delivery = {
+  id?: string;
   channel: Channel;
   kind: 'INVOICE' | 'REMINDER';
-  status: 'SENT' | 'FAILED';
+  status: 'QUEUED' | 'SENT' | 'FAILED';
   at: string;
 };
 
@@ -95,12 +101,14 @@ export type Invoice = {
   user: UserRef;
   /** SUBSCRIPTION invoices are made automatically at the end of a period. */
   source: 'MANUAL' | 'SUBSCRIPTION';
+  requestedByReader?: boolean;
   status: InvoiceStatus;
   /** Unpaid, and its due date has passed. */
   isOverdue: boolean;
   currency: Currency;
   /** The plan it was made for. Its line comes first. */
   plan: NamedRef | null;
+  planInterval?: PlanInterval | null;
   lines: InvoiceLine[];
   total: number;
   note: string | null;
@@ -119,6 +127,7 @@ export type Invoice = {
 };
 
 export type InvoiceFilters = {
+  delivery?: string;
   page: number;
   pageSize: number;
   search?: string;

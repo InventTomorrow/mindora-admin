@@ -12,7 +12,7 @@ import type { Book } from '../api/types';
 import { BookCover } from './book-cover';
 
 interface BookCoverPanelProps {
-  book: Book;
+  book: Pick<Book, 'title' | 'authors'>;
   value?: string | null;
   editor?: ImageUploadOptions;
 }
@@ -45,7 +45,7 @@ export function BookCoverPanel({ book, value, editor }: BookCoverPanelProps) {
   );
 
   return (
-    <div role='group' aria-label='Book cover' className='group/cover relative'>
+    <div role='group' aria-label='Book cover' className='flex flex-col gap-2'>
       {image ? (
         <div className='bg-muted relative aspect-[2/3] overflow-hidden rounded-md'>
           <Image
@@ -54,17 +54,12 @@ export function BookCoverPanel({ book, value, editor }: BookCoverPanelProps) {
             fill
             unoptimized
             loading='eager'
-            className='object-contain pt-12 lg:pointer-fine:pt-0'
+            className='object-contain'
             onError={() => setBroken(image)}
           />
         </div>
       ) : (
-        <BookCover
-          title={book.title}
-          authors={book.authors}
-          coverUrl={null}
-          className={editor ? 'pt-11' : ''}
-        />
+        <BookCover title={book.title} authors={book.authors} coverUrl={null} />
       )}
       {editor ? (
         <CoverControls editor={editor} hasImage={!!value}>
@@ -83,7 +78,7 @@ function CoverToolbar({ children }: { children: ReactNode }) {
     <div
       role='group'
       aria-label='Cover actions'
-      className='absolute inset-x-0 top-2 flex justify-center gap-1.5 motion-safe:transition-opacity lg:pointer-fine:opacity-0 lg:pointer-fine:group-focus-within/cover:opacity-100 lg:pointer-fine:group-hover/cover:opacity-100'
+      className='flex flex-wrap items-center justify-center gap-1.5'
     >
       {children}
     </div>
@@ -108,7 +103,7 @@ function CoverControls({
         JPEG, PNG or WebP up to 5 MB
       </span>
       {busy ? (
-        <div className='bg-background text-foreground absolute inset-x-2 top-2 flex flex-wrap items-center justify-center gap-1 rounded-lg p-1 text-sm'>
+        <div className='bg-background text-foreground flex flex-wrap items-center justify-center gap-1 rounded-lg p-1 text-sm'>
           <span role='status' className='tabular-nums'>
             {progress === 100 ? 'Checking…' : `Uploading ${progress}%`}
           </span>
@@ -131,8 +126,8 @@ function CoverControls({
                 <Button
                   type='button'
                   variant='secondary'
-                  size={hasImage ? 'icon-lg' : 'lg'}
-                  className={hasImage ? 'size-10' : 'h-10'}
+                  size='lg'
+                  className='h-10'
                   aria-label={hasImage ? 'Change cover' : 'Upload cover'}
                   aria-describedby={hint}
                   disabled={editor.disabled}
@@ -140,13 +135,8 @@ function CoverControls({
                 />
               }
             >
-              {hasImage ? (
-                <Icons.edit />
-              ) : (
-                <>
-                  <Icons.upload /> Upload cover
-                </>
-              )}
+              <Icons.upload data-icon='inline-start' />
+              {hasImage ? 'Change cover' : 'Upload cover'}
             </TooltipTrigger>
             <TooltipContent>
               {hasImage ? 'Change cover · ' : ''}JPEG, PNG or WebP up to 5 MB

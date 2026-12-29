@@ -30,10 +30,17 @@ export function ReadinessChecklist({ checks }: { checks: ReadinessCheck[] }) {
               aria-hidden='true'
               className={cn('mt-0.5 size-4 shrink-0', ready ? 'text-success' : 'text-warning')}
             />
-            <span className={ready ? 'text-muted-foreground' : 'font-medium'}>
-              <span className='sr-only'>{ready ? 'Done: ' : 'To do: '}</span>
-              {ready ? READINESS[key].done : READINESS[key].missing}
-            </span>
+            <div>
+              <span className={ready ? 'text-muted-foreground' : 'font-medium'}>
+                <span className='sr-only'>{ready ? 'Done: ' : 'To do: '}</span>
+                {ready ? READINESS[key].done : READINESS[key].missing}
+              </span>
+              {key === 'RIGHTS' && !ready && (
+                <p className='mt-1 text-muted-foreground'>
+                  A Super Admin can confirm permission in the Publish dialog.
+                </p>
+              )}
+            </div>
           </li>
         );
       })}

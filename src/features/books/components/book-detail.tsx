@@ -5,7 +5,7 @@ import { Icons } from '@/components/icons';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { useCan } from '@/features/auth/components/user-provider';
 import { bookQueries } from '../api/queries';
-import { BookSummary } from './book-summary';
+import { BookDetailsLayout, BookSummary } from './book-summary';
 import { BookCoverPanel } from './book-cover-panel';
 import { BookFacts } from './book-facts';
 import { BookForm } from './book-form';
@@ -17,7 +17,7 @@ export function BookDetail({ id }: { id: string }) {
   const isArchived = book.status === 'ARCHIVED';
 
   return (
-    <div className='grid max-w-[96rem] gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)] lg:gap-8'>
+    <BookDetailsLayout>
       {canManage && !isArchived ? (
         <BookForm key={book.id} book={book} />
       ) : (
@@ -38,6 +38,6 @@ export function BookDetail({ id }: { id: string }) {
           </div>
         </>
       )}
-    </div>
+    </BookDetailsLayout>
   );
 }

@@ -3,7 +3,9 @@ import * as z from 'zod';
 
 export const signInSchema = z.object({
   email: z.email('Enter your work email'),
-  password: z.string().min(1, 'Enter your password')
+  password: z.string().min(1, 'Enter your password'),
+  code: z.string().trim().min(6).max(64).optional(),
+  enrollment: z.string().length(43).optional()
 });
 
 /** Mock backend only: sign in as a role, with no password to leak or forget. */

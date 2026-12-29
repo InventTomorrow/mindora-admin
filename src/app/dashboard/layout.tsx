@@ -3,7 +3,8 @@ import AppSidebar from '@/components/layout/app-sidebar';
 import Header from '@/components/layout/header';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { UnsavedChangesDialog } from '@/components/unsaved-changes/dialog';
-import { getCurrentUser } from '@/features/auth/api/data';
+import { getUserForShell } from '@/features/auth/api/data';
+import { AdminUnavailable } from '@/features/auth/components/admin-unavailable';
 import { UserProvider } from '@/features/auth/components/user-provider';
 import { UploadDialog } from '@/features/imports/components/upload-dialog';
 import { UploadPanel } from '@/features/imports/components/upload-panel';
@@ -13,10 +14,17 @@ import { redirect } from 'next/navigation';
 import type { CSSProperties, ReactNode } from 'react';
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
-  const user = await getCurrentUser();
+  const { user, unavailable } = await getUserForShell();
+  if (unavailable)
+    return (
+      <main className='flex min-h-dvh items-center justify-center p-6'>
+        <AdminUnavailable />
+      </main>
+    );
   if (!user) redirect('/auth/sign-in');
 
-  const canUpload = can(user.role, 'books.manage');
+  const canUpload =
+    process.env.NEXT_PUBLIC_BOOK_UPLOADS_ENABLED === 'true' && can(user.role, 'books.manage');
   const sidebarState = (await cookies()).get('sidebar_state')?.value;
 
   return (

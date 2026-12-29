@@ -11,7 +11,7 @@ const text = (message: string, max: number) =>
 const id = z.string().min(1).max(80);
 
 /** An unlimited list would be refused whole, so the pages stop adding at these. */
-export const MAX_ITEMS = { summary: 100, flashcards: 1000, quiz: 200 } as const;
+export const MAX_ITEMS = { flashcards: 1000, quiz: 200 } as const;
 
 const uniqueItems = <T extends z.ZodType<{ id: string }>>(item: T, max: number) =>
   z.object({
@@ -24,12 +24,14 @@ const uniqueItems = <T extends z.ZodType<{ id: string }>>(item: T, max: number) 
       )
   });
 
-export const summaryPointSchema = z.object({
-  id,
-  term: text('Enter the idea', 200),
-  meaning: text('Explain what it means', 2000)
+export const MAX_SUMMARY_PARAGRAPHS = 3;
+export const MAX_SUMMARY_PARAGRAPH_LENGTH = 4000;
+
+export const summarySchema = z.strictObject({
+  paragraphs: z
+    .array(text('Enter a paragraph', MAX_SUMMARY_PARAGRAPH_LENGTH))
+    .max(MAX_SUMMARY_PARAGRAPHS, 'Use up to three paragraphs')
 });
-export type SummaryPoint = z.infer<typeof summaryPointSchema>;
 
 export const flashcardSchema = z.object({
   id,
@@ -86,7 +88,7 @@ export type About = z.infer<typeof aboutSchema>;
 /** Each part of a book's content is saved by itself, so people can work on different parts. */
 export const SECTION_SCHEMAS = {
   'visual-summary': experienceDraftSchema,
-  summary: uniqueItems(summaryPointSchema, MAX_ITEMS.summary),
+  summary: summarySchema,
   flashcards: uniqueItems(flashcardSchema, MAX_ITEMS.flashcards),
   quiz: uniqueItems(quizQuestionSchema, MAX_ITEMS.quiz),
   about: aboutSchema

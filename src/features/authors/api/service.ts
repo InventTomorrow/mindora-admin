@@ -7,6 +7,8 @@ export const getAuthors = (filters: AuthorFilters, signal?: AbortSignal) =>
   apiClient<AuthorsResponse>(`/admin/authors?${toSearchParams(filters)}`, { signal });
 export const getAuthor = (id: string) => apiClient<AuthorDetail>(`/admin/authors/${id}`);
 export const getAuthorOptions = () => apiClient<NamedRef[]>('/admin/authors/options');
+export const getNationalities = () =>
+  apiClient<{ name: string; aliases: string[] }[]>('/admin/authors/nationalities');
 
 export const createAuthor = (input: AuthorInput) =>
   apiClient<AuthorDetail>('/admin/authors', { method: 'POST', body: JSON.stringify(input) });

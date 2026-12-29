@@ -10,9 +10,12 @@ import type { UserNotification } from '@/features/notifications/api/types';
 import type { ReviewStatus } from '@/features/reviews/api/types';
 import type { Settings } from '@/features/settings/schemas/settings';
 import type { MemberStatus } from '@/features/team/api/types';
+import type { Currency } from '@/lib/money';
 import type { Channel } from '@/lib/channels';
 import type { UserRole } from '@/lib/permissions';
-import { createBilling } from './seed-billing';
+import { LANGUAGE_OPTIONS } from '@/features/books/constants/options';
+import type { ManagedOption } from '@/features/managed-options/api';
+import { createBilling, seedFeatureId } from './seed-billing';
 import { createContent, createReviews } from './seed-content';
 import {
   SEED_AUTHOR_PROFILES,
@@ -45,9 +48,15 @@ export type CategoryRecord = {
 
 export type AuthorRecord = {
   id: string;
+  slug?: string;
   name: string;
   bio: string | null;
   websiteUrl: string | null;
+  profileImageUrl: string | null;
+  eraStartYear: number | null;
+  eraEndYear: number | null;
+  isAlive: boolean | null;
+  nationality: string | null;
   updatedAt: string;
 };
 
@@ -55,6 +64,7 @@ export type TagRecord = { id: string; name: string };
 
 export type BookRecord = {
   id: string;
+  slug?: string;
   title: string;
   subtitle: string | null;
   authorIds: string[];
@@ -127,16 +137,21 @@ export type UserRecord = {
   joinedAt: string;
   suspension: { reason: string | null; at: string } | null;
   billingChannels: Channel[];
+  countryCode?: string | null;
+  preferredCurrency?: Currency | null;
 };
 
 export type PlanRecord = Omit<Plan, 'subscriberCount'>;
 
 // All fixture subscriptions include a full price and period.
 export type SubscriptionRecord = {
-  [K in Exclude<keyof Subscription, 'user' | 'plan'>]: NonNullable<Subscription[K]>;
+  [K in Exclude<keyof Subscription, 'user' | 'plan' | 'invoiceManaged'>]: NonNullable<
+    Subscription[K]
+  >;
 } & {
   userId: string;
   planId: string;
+  invoiceManaged?: boolean;
   /** Full periods already behind it, counted from `startedOn`. */
   periodsBilled: number;
 };
@@ -154,6 +169,7 @@ export type NotificationRecord = UserNotification & { userId: string };
 export type MockDb = {
   users: UserRecord[];
   plans: PlanRecord[];
+  managedOptions: ManagedOption[];
   subscriptions: SubscriptionRecord[];
   invoices: InvoiceRecord[];
   settings: Settings;
@@ -173,7 +189,7 @@ export type MockDb = {
 };
 
 /** Raise it when records change shape, so a running dev server starts again from the seed. */
-const VERSION = 6;
+const VERSION = 7;
 
 // Dev reloads modules on every edit; the store has to outlive them
 const globalStore = globalThis as typeof globalThis & {
@@ -189,6 +205,25 @@ export const getDb = (): MockDb =>
   globalStore.mindoraMock?.version === VERSION ? globalStore.mindoraMock.db : resetDb();
 
 export const newId = (prefix: string) => `${prefix}_${randomUUID().slice(0, 8)}`;
+
+export function catalogSlug(name: string, kind: 'author' | 'book', records: { slug?: string }[]) {
+  const value = name
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .slice(0, 120)
+    .replace(/^-|-$/g, '');
+  const base =
+    /^(new|options|bulk|nationalities|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.test(value)
+      ? `${kind}-${value}`
+      : value || kind;
+  let slug = base;
+  for (let suffix = 2; records.some((record) => record.slug === slug); suffix++)
+    slug = `${base}--${suffix}`;
+  return slug;
+}
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 const categoryId = (name: string) => `cat_${toSlug(name)}`;
@@ -243,6 +278,7 @@ function createDb(): MockDb {
       hasRights: false,
       ...book,
       id: `book_${i + 1}`,
+      slug: catalogSlug(book.title, 'book', []),
       authorIds: authors.map(authorId),
       primaryCategoryId: main && categoryId(main),
       secondaryCategoryIds: also.map(categoryId),
@@ -255,8 +291,53 @@ function createDb(): MockDb {
     })
   );
 
+  const billing = createBilling();
+  const featureNames = [
+    ...new Set([
+      ...billing.plans.flatMap((plan) => plan.features),
+      'Unlimited saved books',
+      'Book summaries',
+      'Chapter summary cards',
+      'Study flashcards',
+      'Practice quizzes',
+      'Summary highlights',
+      'Learning progress'
+    ])
+  ];
+  const audienceNames = [
+    ...new Set([
+      'General readers',
+      'Students and lifelong learners',
+      'Professionals',
+      'Founders and small business owners',
+      ...books.flatMap((book) => (book.audience ? [book.audience] : []))
+    ])
+  ];
   return {
-    ...createBilling(),
+    ...billing,
+    managedOptions: [
+      ...featureNames.map((name): ManagedOption => ({
+        id: seedFeatureId(name),
+        kind: 'PLAN_FEATURE',
+        key: name.toLowerCase(),
+        name,
+        visible: true
+      })),
+      ...LANGUAGE_OPTIONS.map(({ value, label }): ManagedOption => ({
+        id: `language_${value}`,
+        kind: 'LANGUAGE',
+        key: value,
+        name: label,
+        visible: true
+      })),
+      ...audienceNames.map((name): ManagedOption => ({
+        id: `audience_${toSlug(name)}`,
+        kind: 'AUDIENCE',
+        key: name,
+        name,
+        visible: true
+      }))
+    ],
     notifications: createNotifications(),
     preferences: new Map(),
     adminUsers: SEED_ADMIN_USERS.map((person, i) => ({
@@ -268,9 +349,15 @@ function createDb(): MockDb {
     categories,
     authors: [...new Set(SEED_BOOKS.flatMap((book) => book.authors))].map((name, i) => ({
       id: authorId(name),
+      slug: catalogSlug(name, 'author', []),
       name,
       bio: null,
       websiteUrl: null,
+      profileImageUrl: null,
+      eraStartYear: null,
+      eraEndYear: null,
+      isAlive: null,
+      nationality: null,
       ...SEED_AUTHOR_PROFILES[name],
       updatedAt: hoursAgo(5 + i * 13)
     })),
